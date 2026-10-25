@@ -175,3 +175,15 @@ Living log of the build. If a session is cut off, the next one starts here.
     p50 (L1 3.1, L2 26.4), 32,550 frames/s → `results/edge_bench.json` (Python 1.19 ms/frame).
   - Not done: test_l1.cpp, tests/test_edge_*.py, edge/README.md, live UDP end-to-end eval, phase 2.
   - Website handoff: `docs/WEBSITE_BRIEF.md` (all facts + sources + rules); `.cursor/rules/project.mdc` points at it.
+- 2026-10-24 ~18:45: judge site in `apps/site/` (Next.js static export). Did not touch `vbw/`, `apps/console/`, `edge/`,
+  `models/`, or `results/`.
+  - `scripts/export_site_data.py` copies the six results JSON files the site quotes and writes `facts.json` plus
+    SES-9 replays (`ses9_ppo.json` PPO from T+190 s, `ses9_bias.json` bias at T+60 s, intensity 1). Same scoring path
+    as `eval_detector.run_one` on holdout seed 0. PPO replay: base alert 315.1 s / 23.8 km lie, hardened 34.3 s / 0.61 km
+    (eval onset is 35% of the flight, so the published SES-9 row stays 315 s / 23.8 km and 34 s / 0.6 km).
+  - The page reads those files. Display rounding is tested in `apps/site/src/lib/metrics.test.ts` (8 tests): hero,
+    both results tables, arms race, TensorRT, NASA F1, edge parity, and byte-identical copies of `results/`.
+  - Checked in the browser at 1440×900 and 375×812. Replay scrubber jump-to-attack moved the slider from sample 452
+    (T+224.3 s, lie 0.61 km, hardened score 0.77) to sample 381. No horizontal overflow at 375 px.
+  - Placeholders left on purpose: team names, Devpost URL, demo video URL, `public/images/console.png`.
+  - Not pushed and not deployed.

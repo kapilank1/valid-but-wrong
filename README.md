@@ -151,6 +151,10 @@ To drive it by hand, press **Start** and climb the attack ladder on the left: **
 → PPO agent → PPO round 2**, then **Harden detector**. Run Coordinated at intensity 1.0 for a quick catch.
 `?mock=1` runs the console without the server.
 
+## Website
+
+The judge-facing site is `apps/site` (Next.js static export). `pnpm --dir apps/site dev` serves it on port 3001. `uv run python scripts/export_site_data.py` regenerates `apps/site/public/data` from `results/` and a SES-9 replay. Details: [apps/site/README.md](apps/site/README.md).
+
 Optional:
 - `CARTESIA_API_KEY` in `apps/console/.env.local` turns on Cartesia voice callouts (otherwise the browser's voice).
 - `DATABASE_URL` in `.env` turns on the Tiger Data store (`uv run python scripts/db_init.py --check`). Without it the
@@ -209,6 +213,7 @@ vbw/
   store/           Tiger Data / TimescaleDB writer and queries
   bench/           Telemanom-protocol benchmark on SMAP/MSL
 apps/console/      Next.js mission console (canvas plots, voice callouts, one-click demo, mock mode)
+apps/site/         judge-facing project site (static Next.js export; see apps/site/README.md)
 scripts/           data fetch, calibration, training, evaluation, serve, trt_bench.py, deploy_vultr.ps1
 infra/             docker-compose, Dockerfiles, cloud-init, TimescaleDB schema (hypertables + continuous aggregate)
 docs/              CONTRACT.md (interfaces), BENCH.md, TENSORRT.md, INTEGRATIONS.md, DEPLOY_VULTR.md, SITL.md, DEVPOST.md
