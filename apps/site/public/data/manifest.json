@@ -1,0 +1,39 @@
+{
+ "copies": [
+  {
+   "file": "detector_eval_r2.json",
+   "sha256": "85c0b9e60e7b1961dd9011eeec79996979b639626d31d72e2567be826f2c64d9",
+   "source": "results/detector_eval_r2.json"
+  },
+  {
+   "file": "arms_race.json",
+   "sha256": "d782719fb4194f759c59fd81cbe297522cf6285975c83e7ac1a47a9fef60f64d",
+   "source": "results/arms_race.json"
+  },
+  {
+   "file": "trt_bench.json",
+   "sha256": "bd5513bcaa4743c6e304ae4c5e17a5a3af03260651415d3524315af039e29c71",
+   "source": "results/trt_bench.json"
+  },
+  {
+   "file": "trt_bench_battery.json",
+   "sha256": "0e72361d79528149a275e1fda0649424530e8c7569157d4c77c4508861971838",
+   "source": "results/trt_bench_battery.json"
+  },
+  {
+   "file": "bench_summary.json",
+   "sha256": "196b82492638efd2bcfd84457d34a2e7c09d0cd0cb540fcc29debd6597695038",
+   "source": "results/bench_summary.json"
+  },
+  {
+   "file": "edge_bench.json",
+   "sha256": "a86707274564ef28e5e3c88f601235be4e112b5282cc1a8480317e9ba2304280",
+   "source": "results/edge_bench.json"
+  }
+ ],
+ "generated": [
+  "facts.json",
+  "ses9_bias.json",
+  "ses9_ppo.json"
+ ]
+}

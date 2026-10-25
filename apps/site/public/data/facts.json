@@ -1,0 +1,41 @@
+{
+ "falcon9_launches": 31,
+ "rate_hz": 10.0,
+ "l1_rule_count": 11,
+ "l1_rules": [
+  "vz_vs_altitude_rate",
+  "vz_vs_altitude_rate_60s",
+  "vx_vs_downrange_rate",
+  "accel_vs_speed_rate",
+  "speed_vs_components",
+  "angle_vs_velocity",
+  "q_vs_density",
+  "accel_envelope",
+  "jerk_envelope",
+  "corridor",
+  "frozen_channel"
+ ],
+ "vz_10s_clean_max_mps": 81.90586639403992,
+ "vz_60s_clean_max_mps": 13.590321648902803,
+ "vz_10s_threshold_mps": 122.85879959105988,
+ "vz_60s_threshold_mps": 20.385482473354205,
+ "tau": 0.66,
+ "alert_k": 3,
+ "alert_n": 5,
+ "tau_clean_peak": 0.6546,
+ "tau_clean_peak_scenario": "falcon9:abs-2a",
+ "l2_window_frames": 20,
+ "l3_context_frames": 40,
+ "l3_persistence_k": 40,
+ "l3_persistence_n": 50,
+ "l3_logit_threshold": 4.325529385893256,
+ "l3_feature_count": 25,
+ "l3_excludes_corridor": true,
+ "sources": {
+  "launches": "data/processed/falcon9/index.json",
+  "l1": "models/l1_thresholds.json",
+  "alert": "models/l1_alert.json",
+  "l3": "models/l3_falcon9_meta.json",
+  "l2_window": "vbw/detector/l2.py L2_WINDOW"
+ }
+}
