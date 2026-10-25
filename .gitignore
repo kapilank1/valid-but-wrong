@@ -23,3 +23,4 @@ edge/build/
 
 # Project site static export
 apps/site/out/
+*.tsbuildinfo
