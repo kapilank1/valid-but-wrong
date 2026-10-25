@@ -160,6 +160,9 @@ Optional:
 - `DATABASE_URL` in `.env` turns on the Tiger Data store (`uv run python scripts/db_init.py --check`). Without it the
   pipeline runs with an in-memory null store.
 - `docker compose -f infra/docker-compose.yml up -d --build` runs TimescaleDB + server + console.
+- **Public link from a laptop:** `powershell -ExecutionPolicy Bypass -File scripts\public_link.ps1` exposes a live copy
+  of the API + console through Cloudflare quick tunnels (needs `cloudflared`; prints an `https://….trycloudflare.com`
+  link that changes on every start; `-Stop` to end it). It uses ports 8010/3010 so dev servers keep running.
 - **Deploy:** [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) lists the three credentials (Vultr, Tiger Data, Cartesia)
   and where they go; `scripts/deploy_vultr.ps1` creates a Vultr instance and deploys the stack (`-DryRun` shows every
   API call, and nothing is created without `-Yes`). [docs/DEPLOY_VULTR.md](docs/DEPLOY_VULTR.md) has the details.

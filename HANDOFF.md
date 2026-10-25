@@ -187,3 +187,15 @@ Living log of the build. If a session is cut off, the next one starts here.
     (T+224.3 s, lie 0.61 km, hardened score 0.77) to sample 381. No horizontal overflow at 375 px.
   - Placeholders left on purpose: team names, Devpost URL, demo video URL, `public/images/console.png`.
   - Not pushed and not deployed.
+- 2026-10-25 ~01:50–02:20: public demo link (option B: laptop + Cloudflare quick tunnels).
+  - Installed cloudflared 2026.10.3 (winget). New `scripts/public_link.ps1`: two quick tunnels, API on 8010 with
+    `VBW_CORS_ORIGINS` = console tunnel URL, console production-built with `NEXT_PUBLIC_VBW_API` = API tunnel URL into
+    `NEXT_DIST_DIR=.next-public` (new `distDir` override in `apps/console/next.config.ts`, so the dev server's `.next`
+    is untouched), served on 3010 via `node node_modules\next\dist\bin\next start` (Start-Process can't launch the
+    pnpm .ps1 shim). Ports 8010/3010 avoid the dev console (3000), API (8000) and apps/site (3001).
+  - Console health-probe timeout 1.5 s → 4 s (`apps/console/src/lib/config.ts`): a fresh tunnel's first request can be
+    slow, and the console would otherwise fall back to mock mode.
+  - Bugs found while testing the script: process cleanup missed quoted command lines (`"next" "start" "-p"`), so a
+    stale console served deleted chunks (ChunkLoadError); cleanup now strips quotes and also stops whatever listens on
+    the script's ports. Verified twice in a browser: LIVE through the tunnel, full ▶ Demo (PPO lie 3.8–4.0 km, hardened
+    alert at T+290 s), 4 Cartesia callouts 200.

@@ -12,5 +12,6 @@ export function wsUrl(base: string = API_BASE): string {
   return url.toString();
 }
 
-/** How long the initial health probe may take before we fall back to the mock stream. */
-export const HEALTH_TIMEOUT_MS = 1500;
+/** How long the initial health probe may take before we fall back to the mock stream. Generous enough for a
+ * server reached through a tunnel (the first request over a fresh Cloudflare tunnel can take a second or two). */
+export const HEALTH_TIMEOUT_MS = 4000;

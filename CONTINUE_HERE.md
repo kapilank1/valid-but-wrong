@@ -6,6 +6,12 @@
 > Still placeholders, and only the team can fill them: member names, Devpost URL, demo video URL, and a console
 > screenshot at `apps/site/public/images/console.png`. Do not push or deploy until asked.
 >
+> **PUBLIC DEMO LINK (laptop + Cloudflare quick tunnel):** `powershell -ExecutionPolicy Bypass -File
+> scripts\public_link.ps1` starts a live copy on ports 8010 (API) / 3010 (console), rebuilds the console (into
+> `apps/console/.next-public`) for the new API URL, sets CORS, and prints the link; the URL changes every start (also
+> written to `%TEMP%\vbw-public\urls.txt`); `-Stop` ends it. Verified 2026-10-25 ~02:15: LIVE (not mock), full ▶ Demo
+> over the internet, Cartesia callouts 200, Tiger Data recording. The laptop must stay awake and online.
+>
 > **C++ edge monitor (`edge/`): PAUSED by the user, partly done.** Builds with `edge\build.ps1 -Test`; 3/3 CTest suites
 > pass; bit-exact parity with the Python detector on 16,766 frames; 30 µs/frame, 32,550 frames/s
 > (`results/edge_bench.json`). Remaining work and how to resume: status block at the top of `edge/SPEC.md`.
