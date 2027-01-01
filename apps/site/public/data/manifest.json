@@ -2,22 +2,22 @@
  "copies": [
   {
    "file": "detector_eval_r2.json",
-   "sha256": "85c0b9e60e7b1961dd9011eeec79996979b639626d31d72e2567be826f2c64d9",
+   "sha256": "9364023953a4c957815a1560cf889a68077d21876198c427181d05333e295117",
    "source": "results/detector_eval_r2.json"
   },
   {
    "file": "arms_race.json",
-   "sha256": "d782719fb4194f759c59fd81cbe297522cf6285975c83e7ac1a47a9fef60f64d",
+   "sha256": "e5bc4ab0d6e0452df41efde352e641032ad847cc584a1416f5960569966876b2",
    "source": "results/arms_race.json"
   },
   {
    "file": "trt_bench.json",
-   "sha256": "bd5513bcaa4743c6e304ae4c5e17a5a3af03260651415d3524315af039e29c71",
+   "sha256": "32353aed061af39488e7f1dbc93dd190d46dc28e8e458a846d77bea4fef504a7",
    "source": "results/trt_bench.json"
   },
   {
    "file": "trt_bench_battery.json",
-   "sha256": "0e72361d79528149a275e1fda0649424530e8c7569157d4c77c4508861971838",
+   "sha256": "07d1a98088d866844325958073a64fe581c6467104b4c1bde41be6fa5e14b6bb",
    "source": "results/trt_bench_battery.json"
   },
   {

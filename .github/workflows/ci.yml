@@ -95,7 +95,9 @@ jobs:
           rm "${{ matrix.archive }}"
       - name: Build and test (Linux)
         if: runner.os == 'Linux'
+        # The receiver asks for a 4 MiB socket buffer and the test checks it got one; the kernel default caps it lower.
         run: |
+          sudo sysctl -w net.core.rmem_max=4194304
           cmake -S edge -B edge/build -DCMAKE_BUILD_TYPE=Release
           cmake --build edge/build --parallel
           ctest --test-dir edge/build --output-on-failure

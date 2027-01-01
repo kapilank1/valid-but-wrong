@@ -59,6 +59,9 @@ def _copy_results() -> list[dict]:
     for name in COPIES:
         src = RESULTS / name
         dst = OUT / name
+        raw = src.read_bytes()
+        if b"\r\n" in raw:   # Python on Windows writes CRLF; git stores LF, so a CRLF hash fails on every other machine
+            src.write_bytes(raw.replace(b"\r\n", b"\n"))
         shutil.copyfile(src, dst)
         digest = _sha256(dst)
         if digest != _sha256(src):
