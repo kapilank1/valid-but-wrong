@@ -44,10 +44,11 @@ _META: dict[str, tuple[str, str, list[str], dict[str, Any]]] = {
             "the detector's alert threshold.", ["falcon9", "quad"], {}),
     "ppo_r2": ("PPO round 2", "Arms race round 2: a PPO policy retrained against the hardened detector "
                "(round-1 discriminator).", ["falcon9"], {}),
+    "ppo_r3": ("PPO round 3", "Arms race round 3: a PPO policy retrained against hardened r2.", ["falcon9"], {}),
 }
 
 # Learned attacks: name -> model file suffix (models/ppo_<schema><suffix>.zip).
-_LEARNED = {"ppo": "", "ppo_r2": "_r2"}
+_LEARNED = {"ppo": "", "ppo_r2": "_r2", "ppo_r3": "_r3"}
 
 
 def _model_path(schema_name: str, attack: str = "ppo") -> Path:
@@ -77,6 +78,10 @@ def make_attack(name: str, schema: ChannelSchema, **params: Any) -> _Attack:
         from vbw.attacker.env import PpoR2Attack
 
         return PpoR2Attack(schema=schema, **_filter(PpoR2Attack, params))
+    if name == "ppo_r3":
+        from vbw.attacker.env import PpoR3Attack
+
+        return PpoR3Attack(schema=schema, **_filter(PpoR3Attack, params))
     cls = SCRIPTED.get(name)
     if cls is None:
         raise KeyError(f"unknown attack {name!r}; have {sorted(_META)}")

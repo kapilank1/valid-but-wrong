@@ -42,6 +42,33 @@ def test_ppo_r2_defaults_to_the_r2_policy_and_the_round_1_shadow(tmp_path):
     assert PpoR2Attack(schema=FALCON9, shadow_l3="x").model_path == str(MODELS / "ppo_falcon9_r2.zip")
 
 
+def test_ppo_r3_shadows_hardened_r2(tmp_path):
+    atk = make_attack("ppo_r3", FALCON9, start_t=0.0, model_path=str(tmp_path / "missing.zip"))
+    assert atk.name == "ppo_r3" and atk.loaded is False and atk.detector_name == "hardened"
+    assert atk.shadow_l3 == str(MODELS / "l3_falcon9_r2.onnx")
+    assert atk._shadow.l3.meta == json.loads((MODELS / "l3_falcon9_r2_meta.json").read_text())
+    assert registry._model_path("falcon9", "ppo_r3").name == "ppo_falcon9_r3.zip"
+
+
+def test_round_3_ship_rule():
+    from scripts.arms_race_round3 import ship_decision
+
+    def ev(clean=0, early=0, **attacks):
+        return {"clean": {"runs_with_false_alert": clean, "runs": 18}, "attacks": {
+            a: {"1.0": {"runs": 6, "detection_rate": r, "mean_latency_s": s, "mean_max_lie_before_alert_m": m,
+                        "runs_alerting_before_onset": early}} for a, (r, s, m) in attacks.items()}}
+
+    r2 = ev(ppo_r3=(1.0, 100.0, 2000.0), ppo=(1.0, 40.0, 700.0), bias=(1.0, 0.6, 3000.0))
+    better = dict(ppo_r3=(1.0, 50.0, 900.0), ppo=(1.0, 44.0, 800.0), bias=(1.0, 0.6, 3000.0))
+    assert ship_decision(r2, ev(**better))["ship"]
+    assert not ship_decision(r2, ev(clean=1, **better))["ship"]                                 # new false alert
+    assert not ship_decision(r2, ev(early=1, **better))["ship"]                                 # alert before onset
+    assert not ship_decision(r2, ev(**{**better, "ppo_r3": (1.0, 50.0, 2500.0)}))["ship"]       # bigger lie
+    assert not ship_decision(r2, ev(**{**better, "ppo_r3": (0.5, 20.0, 900.0)}))["ship"]        # misses launches
+    assert not ship_decision(r2, ev(**{**better, "ppo": (1.0, 60.0, 700.0)}))["ship"]           # 50% slower on PPO r1
+    assert not ship_decision(r2, ev(**{**better, "bias": (0.8, 0.6, 3000.0)}))["ship"]
+
+
 def test_l3_model_from_file_reads_the_sibling_meta(tmp_path):
     torch.manual_seed(0)
     clf = WindowClassifier(len(feature_names(FALCON9)), hidden=4)

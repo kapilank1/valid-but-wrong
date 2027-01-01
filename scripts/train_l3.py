@@ -119,6 +119,8 @@ def main() -> None:
     ap.add_argument("--per-attack", type=int, default=6000, help="max windows per (attack, label) group")
     ap.add_argument("--epochs", type=int, default=8)
     ap.add_argument("--add-noise", action="store_true", help="add sensor noise to (noise-free) attacker windows")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="write this .onnx and its <stem>_meta.json instead of replacing the deployed model")
     args = ap.parse_args()
     torch.set_num_threads(os.cpu_count() or 4)
     rng = np.random.default_rng(0)
@@ -168,6 +170,8 @@ def main() -> None:
             "clean_false_rate": float(np.mean(lv_m[y_m == 0] > logit_thr)) if (y_m == 0).any() else None,
         }
     onnx_path, meta_path = l3_paths(schema)
+    if args.out:
+        onnx_path, meta_path = args.out, args.out.with_name(f"{args.out.stem}_meta.json")
     export_onnx(model, F[:2], onnx_path, "logit")
     meta = {
         "schema": schema.name, "context": L3_CONTEXT, "window": l3_window(schema), "features": feature_names(schema),

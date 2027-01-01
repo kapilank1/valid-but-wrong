@@ -11,7 +11,8 @@ them: sensor noise + float32 wire rounding.
 - attacks: each attack starts at 35% of the flight and runs to the end. Detection rate, latency from onset to the
            first alert, the largest altitude lie the operator saw before that alert, and any alert before onset.
            Each learned attacker's shadow detector is the one it trained against: `ppo` (round 1) shadows base,
-           `ppo_r2` (round 2) shadows the round-1 hardened detector (models/l3_<schema>_r1.onnx).
+           `ppo_r2` (round 2) shadows the round-1 hardened detector (models/l3_<schema>_r1.onnx) and `ppo_r3`
+           (round 3) hardened r2.
 
 Arms-race options: `--l3 models/l3_falcon9_r1.onnx` scores the hardened detector with a specific discriminator,
 `--attacks none,ppo_r2` / `--detectors hardened` restrict the runs, `--out` writes somewhere other than
@@ -32,8 +33,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 DETECTORS = ("base", "hardened")
-ATTACKS = ("bias", "drift", "replay", "freeze", "coordinated", "nan_mask", "time_jump", "ppo", "ppo_r2")
-LEARNED = {"ppo": "", "ppo_r2": "_r2"}   # learned attack -> model suffix; they ignore intensity, so run once
+ATTACKS = ("bias", "drift", "replay", "freeze", "coordinated", "nan_mask", "time_jump", "ppo", "ppo_r2", "ppo_r3")
+LEARNED = {"ppo": "", "ppo_r2": "_r2", "ppo_r3": "_r3"}   # learned attack -> model suffix; they ignore intensity, so run once
 INTENSITIES = (0.4, 1.0)
 CLEAN_SEEDS = (0, 1, 2)
 START_FRAC = 0.35
@@ -174,7 +175,8 @@ def main() -> None:
         "picture_channel": PICTURE[schema.name],
         "l3_trained": l3_paths(schema)[0].exists(),
         "l3_model": Path(args.l3).name if args.l3 else l3_paths(schema)[0].name,
-        "ppo_shadow_detector": {"ppo": "base", "ppo_r2": f"hardened (l3_{schema.name}_r1.onnx)"},
+        "ppo_shadow_detector": {"ppo": "base", "ppo_r2": f"hardened (l3_{schema.name}_r1.onnx)",
+                                "ppo_r3": f"hardened (l3_{schema.name}_r2.onnx)"},
         "detectors": {},
     }
     for d in detectors:

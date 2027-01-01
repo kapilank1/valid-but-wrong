@@ -57,7 +57,7 @@ def load_policy(path: Path):
 
 
 def preload_policies(models_dir: Path = MODELS) -> list[str]:
-    """Load every trained attacker policy (models/ppo_<schema>[_r2].zip, never stubs) so the first attack is instant."""
+    """Load every trained attacker policy (models/ppo_<schema>[_r2|_r3].zip, never stubs) so the first attack is instant."""
     loaded = []
     for path in sorted(models_dir.glob("ppo_*.zip")):
         if "stub" in path.stem:
@@ -393,6 +393,21 @@ class PpoR2Attack(PpoAttack):
         if self.shadow_l3 is None:
             r1 = MODELS / f"l3_{self.schema.name}_r1.onnx"
             self.shadow_l3 = str(r1) if r1.exists() else None
+        super().__post_init__()
+
+
+@dataclass
+class PpoR3Attack(PpoR2Attack):
+    """Arms race round 3: a policy trained against hardened r2, with hardened r2 as its shadow."""
+
+    name = "ppo_r3"
+
+    def __post_init__(self) -> None:
+        if self.model_path is None:
+            self.model_path = str(MODELS / f"ppo_{self.schema.name}_r3.zip")
+        if self.shadow_l3 is None:
+            r2 = MODELS / f"l3_{self.schema.name}_r2.onnx"
+            self.shadow_l3 = str(r2) if r2.exists() else None
         super().__post_init__()
 
 
