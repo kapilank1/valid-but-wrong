@@ -48,15 +48,6 @@ export function Sponsors() {
           </p>
         </article>
       </div>
-      <article className="card" style={{ marginTop: 12 }}>
-        <p className="label">Vultr · not deployed</p>
-        <h3>The script exists. Nothing was created.</h3>
-        <p>
-          <span className="mono">scripts/deploy_vultr.ps1</span> can show a dry run and, only with an explicit yes, create an
-          instance. The price recorded for <span className="mono">vc2-2c-4gb</span> on 2026-10-24 was {g.vultrPrice}.
-          The script was not run. There is no live URL.
-        </p>
-      </article>
     </Section>
   );
 }

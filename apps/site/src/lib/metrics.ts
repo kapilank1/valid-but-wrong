@@ -446,7 +446,6 @@ const timescale = cite("TimescaleDB version", "2.31.0", "docs/INTEGRATIONS.md", 
 const buckets = cite("Timeline one-second buckets", "300", "docs/INTEGRATIONS.md", "300");
 const cartesiaAlerts = cite("Cartesia alerts spoken in the live demo", "4", "docs/INTEGRATIONS.md", "4 × POST /api/tts 200");
 const cartesiaModel = cite("Cartesia model", "sonic-3.6", "docs/INTEGRATIONS.md", "sonic-3.6");
-const vultrPrice = cite("Vultr vc2-2c-4gb price quoted 2026-10-24", "$0.027/hour", "docs/INTEGRATIONS.md", "not deployed");
 
 const pyTests = cite("Python tests collected", "221", "pytest --collect-only on 2026-10-24", "221 collected; TensorRT module skipped without tensorrt");
 const consoleTests = cite("Console test cases", "75", "apps/console/src/**/*.test.ts", "75 it/test calls");
@@ -481,7 +480,7 @@ export const site = {
   packet: { lie: packetLie, t: packetT, baseScore: packetScore },
   replay: { baseLat: replayBaseLat, baseLie: replayBaseLie, hardLat: replayHardLat, hardLie: replayHardLie, biasLat, biasLie, tau },
   tests: { python: pyTests, console: consoleTests, cpp: cppSuites },
-  integrations: { tigerRows, tigerBatches, tigerErrors, timescale, buckets, cartesiaAlerts, cartesiaModel, vultrPrice },
+  integrations: { tigerRows, tigerBatches, tigerErrors, timescale, buckets, cartesiaAlerts, cartesiaModel },
   ppoCaught: ppoDetected.hardDetected,
 };
 

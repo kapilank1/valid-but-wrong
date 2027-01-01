@@ -1,6 +1,6 @@
-# Valid-But-Wrong project site
+# ARGUS project site
 
-Static site for Cal Hacks judges. Next.js (App Router) + TypeScript + Tailwind, `output: "export"`. No backend and no tracking. Every figure is loaded from `public/data/` (copied from `results/` or written by the export script). The audit table at the bottom of the page lists each one with its source file.
+Static site for Cal Hacks judges. Next.js (App Router) + TypeScript + Tailwind, `output: "export"`. No backend and no tracking. Every figure is loaded from `public/data/` (copied from `results/` or written by the export script). Source files are named under each section.
 
 ## Run
 
@@ -36,4 +36,4 @@ Not deployed yet. Two options when you want it public:
 - **Vercel.** Import the GitHub repo, set the root directory to `apps/site`, framework Next.js. `output: "export"` produces the static site. No environment variables.
 - **GitHub Pages.** `pnpm --dir apps/site build`, then publish `apps/site/out`. For a project site (`https://<user>.github.io/valid-but-wrong/`) set `basePath` and `assetPrefix` in `next.config.ts` to `/valid-but-wrong` and rebuild. A user site (`https://<user>.github.io/`) does not need a base path.
 
-Placeholders still open: team member names, the Devpost URL, the demo video URL, and a console screenshot at `public/images/console.png`.
+Placeholders still open: the Devpost URL, the demo video URL, and a console screenshot at `public/images/console.png`.

@@ -77,8 +77,8 @@ export function Results() {
       ) : null}
       <p className="source">
         Display rounding: latency to 0.1 s, then to the nearest second from that tenth once it is at least 20
-        (40.5 rounds to 41). Lies of 2 km or more to 0.1 km; smaller lies to 0.01 km. Freeze is 0.52 km here;
-        the README prints 0.5 km. Unrounded values are in the audit.
+        (40.5 rounds to 41). Lies of 2 km or more to 0.1 km;         smaller lies to 0.01 km. Freeze is 0.52 km here;
+        the README prints 0.5 km. Unrounded values stay in the JSON files named under each section.
       </p>
     </Section>
   );

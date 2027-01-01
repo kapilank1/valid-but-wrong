@@ -4,14 +4,11 @@ const GITHUB = "https://github.com/kapilank1/valid-but-wrong";
 
 export function Team() {
   return (
-    <Section id="team" index="12" kicker="Team" title="Cal Hacks 13.0.">
-      <div className="placeholder">
-        <p className="label">Placeholder · names</p>
-        <p className="note" style={{ margin: "8px 0 0" }}>
-          Team member names are not listed yet. This slot stays empty until the team provides them. No one has been invented to fill it.
-        </p>
-      </div>
+    <Section id="team" index="12" kicker="Team" title="Rajeev Hotlani and Kapilan Karunakaran.">
+      <p className="lede">Cal Hacks 13.0.</p>
       <ul className="stack">
+        <li>Rajeev Hotlani</li>
+        <li>Kapilan Karunakaran</li>
         <li>
           <a href={GITHUB}>github.com/kapilank1/valid-but-wrong</a>
         </li>

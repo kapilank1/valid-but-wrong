@@ -16,7 +16,7 @@ export function SiteHeader() {
         Skip to content
       </a>
       <a className="brand" href="#top">
-        VBW <span>//</span> GS
+        ARGUS <span>//</span> GS
       </a>
       <nav className="nav-links" aria-label="Page">
         {LINKS.map(([href, label]) => (

@@ -9,10 +9,10 @@ export function Hero() {
       <div className="wrap">
         <div className="hero-grid">
           <div>
-            <p className="label kicker">Cal Hacks 13.0 · Valid-But-Wrong</p>
+            <p className="label kicker">Cal Hacks 13.0 · ARGUS</p>
             <h1>A CRC tells you the bits arrived intact. It doesn&apos;t tell you they&apos;re true.</h1>
             <p className="lede">
-              Valid-But-Wrong catches telemetry that passes every integrity check but describes physically impossible
+              ARGUS catches telemetry that passes every integrity check but describes physically impossible
               motion, and fights an AI attacker trained to fool it.
             </p>
             <div className="actions">

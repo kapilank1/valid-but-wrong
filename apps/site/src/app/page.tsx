@@ -10,7 +10,6 @@ import { Replay } from "@/components/Replay";
 import { Results } from "@/components/Results";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { Sources } from "@/components/Sources";
 import { Sponsors } from "@/components/Sponsors";
 import { Team } from "@/components/Team";
 
@@ -31,7 +30,6 @@ export default function Page() {
         <Sponsors />
         <Limits />
         <Team />
-        <Sources />
       </main>
       <SiteFooter />
     </>
