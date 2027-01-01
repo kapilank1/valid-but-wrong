@@ -12,6 +12,21 @@
 > written to `%TEMP%\vbw-public\urls.txt`); `-Stop` ends it. Verified 2026-10-25 ~02:15: LIVE (not mock), full ▶ Demo
 > over the internet, Cartesia callouts 200, Tiger Data recording. The laptop must stay awake and online.
 >
+> **Docker + Kubernetes (2026-10-28, on the Mac, not committed yet).** Compose stack (`infra/docker-compose.yml`) builds
+> and runs on arm64. Kubernetes manifests in `infra/k8s/` (Docker Desktop cluster, `kubectl apply -k infra/k8s`):
+> TimescaleDB StatefulSet + PVC, server (1 replica, Recreate, waits for the db), console x2, and the **fleet detector
+> workers** (`vbw/fleet/`, StatefulSet): 1,200 Falcon 9 vehicles sharded by rendezvous hashing over the live worker
+> pods, each pod scoring its vehicles' frames (CRC link + L1/L2) in real time; `scripts/fleet_report.py` measures
+> them. `results/fleet_scale.json` (AC power): 2 pods 4,172 frames/s and 4 pods 7,844 (both behind); 8 pods
+> 12,002 of 12,000 needed, real time, p99 1.0 ms/frame; over full flights 115/115 attacked flights detected (median
+> 0.8 s after onset, scripted attacks at intensity 1.0) and 0 false alerts in 1,085 clean flights. Battery-throttled
+> runs are kept apart in `results/fleet_scale_battery.json`: don't quote them. Workers are scaled to 0 to free the CPU;
+> `kubectl apply -k infra/k8s` brings back 8. 33 fleet tests pass.
+>
+> **Earlier note, from the Mac (the site has since been built) — NEXT TASK (in Cursor, with Grok): the project website for judges.** Everything the site needs (story, every
+> number with its source file, sections, visual direction, rules) is in **`docs/WEBSITE_BRIEF.md`**. Build it in
+> `apps/site/`; don't touch the detector/console/edge code.
+>
 > **C++ edge monitor (`edge/`): PAUSED by the user, partly done.** Builds with `edge\build.ps1 -Test`; 3/3 CTest suites
 > pass; bit-exact parity with the Python detector on 16,766 frames; 30 µs/frame, 32,550 frames/s
 > (`results/edge_bench.json`). Remaining work and how to resume: status block at the top of `edge/SPEC.md`.
