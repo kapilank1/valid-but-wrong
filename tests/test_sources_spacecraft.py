@@ -4,6 +4,8 @@ import pytest
 from vbw.schema import SPACECRAFT
 from vbw.sources.spacecraft import SpacecraftSource, channel_labels, load_channel
 
+pytestmark = pytest.mark.usefixtures("smap_msl")
+
 
 def test_replays_column_zero_with_index_time():
     source = SpacecraftSource("smap", "P-1", rate_hz=10.0)
