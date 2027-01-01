@@ -12,6 +12,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--dir", "apps/console", "dev"],
       "port": 3000
+    },
+    {
+      "name": "mt2-practice",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8061", "--directory", "../cs61a-mt2-practice"],
+      "port": 8061
     }
   ]
 }

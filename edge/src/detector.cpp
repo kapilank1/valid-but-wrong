@@ -11,26 +11,6 @@
 
 namespace vbw {
 
-namespace {
-
-// ", ".join(l0.reasons or ["non-finite values"]). The C++ L0 carries flags only, so the reasons are the flag
-// names without the Python's numeric details (sync word, seq / time values).
-std::string link_reasons(const L0& l0) {
-  std::string out;
-  auto add = [&out](const char* r) {
-    if (!out.empty()) out += ", ";
-    out += r;
-  };
-  if (!l0.sync_ok) add("bad sync");
-  if (!l0.crc_ok) add("CRC mismatch");
-  if (!l0.seq_ok) add("seq jump");
-  if (!l0.time_ok) add("time not monotonic");
-  if (out.empty()) out = "non-finite values";
-  return out;
-}
-
-}  // namespace
-
 std::string l2_explanation(const std::vector<double>& z, const std::vector<std::string>& channels) {
   // i = int(np.argmax(np.abs(z))): first maximum; a NaN wins at its first occurrence.
   size_t i = 0;
@@ -60,7 +40,8 @@ BaseDetector::BaseDetector(const Config& cfg)
       l1_(cfg),
       l2_(l2_available(cfg) ? std::make_unique<L2Model>(cfg) : nullptr),
       alert_cfg_(AlertConfig::from(cfg)),
-      alert_(alert_cfg_) {
+      alert_(alert_cfg_),
+      guard_(channels_, GuardConfig::from(cfg)) {
   if (l2_ && l2_->channels() != channels_.size())
     throw std::runtime_error("detector: L2 norm has " + std::to_string(l2_->channels()) + " channels, config has " +
                              std::to_string(channels_.size()));
@@ -80,9 +61,8 @@ void BaseDetector::reset() {
   const size_t C = channels_.size();
   l1_.reset();
   alert_.reset();
+  guard_.reset();
   ewma_.assign(C, 0.0);
-  has_last_t_ = false;
-  last_t_ = 0;
   reason_.clear();
   last_l1_ = L1Result{};
   last_z_.assign(C, 0.0);
@@ -119,16 +99,15 @@ Verdict BaseDetector::score_frame(const Frame& f, const L0& l0) {
   const size_t C = channels_.size();
   x_.assign(C, std::numeric_limits<double>::quiet_NaN());
   std::copy_n(f.values.begin(), std::min(C, f.values.size()), x_.begin());
-  const bool finite = std::all_of(x_.begin(), x_.end(), [](double x) { return std::isfinite(x); });
 
-  if (!(l0.sync_ok && l0.crc_ok) || !finite) {
-    // Corrupted bits are L0's job; don't let them poison the physics history.
-    v.explanation = "Link integrity failure: " + link_reasons(l0);
-  } else if (has_last_t_ && f.t <= last_t_) {
-    v.explanation = "Out-of-order frame skipped by physics checks";
+  const std::string why = guard_.admit(f.t, x_, l0);
+  if (!why.empty()) {
+    v.explanation = "Frame not scored: " + why;
   } else {
-    last_t_ = f.t;
-    has_last_t_ = true;
+    if (guard_.resynced()) {   // _restart_history: new timeline, same alert states
+      l1_.reset();
+      ewma_.assign(C, 0.0);
+    }
     last_accepted_ = true;
 
     L1Result l1 = l1_.update(x_, f.t);
@@ -151,9 +130,13 @@ Verdict BaseDetector::score_frame(const Frame& f, const L0& l0) {
 
 Verdict BaseDetector::update(const Frame& f, const L0& l0) {
   Verdict v = score_frame(f, l0);
-  v.alert = alert_.update(v.score);  // every frame, rejected ones included (score 0), as in Python
-  if (v.alert)
+  // Unscorable frames leave the score-based alert as it was: they must neither dilute nor clear it.
+  const bool score_alert = v.accepted ? alert_.update(v.score) : alert_.active();
+  v.alert = score_alert || guard_.alerting();
+  if (score_alert)
     v.explanation = reason_;
+  else if (v.alert)
+    v.explanation = guard_.explanation();
   else if (v.score > alert_cfg_.tau && v.explanation.empty())
     v.explanation = reason_;
   return v;

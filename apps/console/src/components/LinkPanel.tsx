@@ -42,6 +42,17 @@ export function LinkPanel({ link, l0 }: LinkPanelProps) {
           );
         })}
       </ul>
+      {l0?.auth_ok != null && (
+        <div className="mt-px flex items-center justify-between bg-panel px-2 py-1.5">
+          <div>
+            <div className="num text-[12px] tracking-[0.12em] text-text">AUTH</div>
+            <div className="text-[9.5px] text-faint num">HMAC-SHA256</div>
+          </div>
+          <div className={`num text-[15px] leading-none ${l0.auth_ok ? "text-ok" : "text-alert"}`} aria-label={l0.auth_ok ? "pass" : "fail"}>
+            {l0.auth_ok ? "✓" : "✗"}
+          </div>
+        </div>
+      )}
 
       <div className="mt-3 flex items-end justify-between">
         <div>

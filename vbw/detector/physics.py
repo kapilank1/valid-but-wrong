@@ -133,13 +133,15 @@ class Rule:
 def check_rule(rule: Rule, X: np.ndarray, t: np.ndarray, threshold: float, params: dict) -> tuple[float, Violation | None]:
     """Residual of the newest frame of a [T, C] window as a signed ratio to the threshold, plus the violation if any.
 
-    Pure: same inputs, same answer. Ratio is 0 while the window is too short to evaluate the rule.
+    Pure: same inputs, same answer. Ratio is 0 while the window is too short to evaluate the rule, and inf when
+    finite telemetry makes the residual overflow (clean data never does).
     """
     if X.shape[0] <= rule.lookback:
         return 0.0, None
     value = float(rule.residual(X, t, params)[-1])
     if not math.isfinite(value):
-        return 0.0, None
+        message = f"Values in {', '.join(rule.channels)} are beyond any physical range ({rule.name} overflowed)"
+        return math.inf, Violation(rule.name, list(rule.channels), math.inf, threshold, message)
     if abs(value) <= threshold:
         return value / threshold, None
     message = rule.message(value, threshold, X, params)

@@ -1,12 +1,13 @@
 """One scenario's telemetry link, frame by frame. Synchronous: no asyncio, no pacing.
 
     source.frames() --encode--> [vehicle downlink packet]
-        --decode / attack.apply / encode--> [MITM packet, CRC recomputed so it is valid by construction]
+        --decode / attack.apply / rewrite--> [MITM packet, CRC recomputed so it is valid by construction]
         --LinkMonitor.receive--> (reported frame, L0)
         --detector.update--> Verdict
 
 `truth` in a Tick is the frame as the vehicle transmitted it (decoded, so float32-quantized exactly like
-`reported`); `attack_active` is true when the ground received something other than what was sent.
+`reported`). With a link key the vehicle signs its frames and the ground checks them; the attacker has no key, so its
+rewritten frames fail authentication. `attack_active` is true when the ground received something other than what was sent.
 """
 
 from __future__ import annotations
@@ -14,10 +15,10 @@ from __future__ import annotations
 import logging
 import math
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Iterator
 
-from vbw.link.codec import LinkMonitor, decode, encode
+from vbw.link.codec import FrameSigner, LinkMonitor, decode, encode, rewrite
 from vbw.schema import Attack, ChannelSchema, Detector, Frame, L0Result, Source, Verdict
 
 log = logging.getLogger("vbw.pipeline")
@@ -59,13 +60,15 @@ class Session:
         attack: Attack,
         detector: Detector,
         warm_frames: int = DEFAULT_WARM_FRAMES,
+        link_key: bytes | None = None,
     ):
         self.source = source
         self.schema: ChannelSchema = source.schema
         self.vehicle_id: str = source.vehicle_id
         self.attack = attack
         self.detector = detector
-        self.monitor = LinkMonitor(self.vehicle_id)
+        self.monitor = LinkMonitor(self.vehicle_id, link_key)
+        self._transmit = FrameSigner(link_key).encode if link_key else encode
         # (truth, reported, l0) of the most recent frames; used to warm hot-swapped attacks/detectors.
         self.history: deque[tuple[Frame, Frame, L0Result]] = deque(maxlen=max(warm_frames, 0))
         self._frames: Iterator[Frame] = iter(source.frames())
@@ -76,13 +79,13 @@ class Session:
 
     def step(self, truth_in: Frame) -> Tick:
         errors: list[str] = []
-        downlink = encode(truth_in)
+        downlink = self._transmit(truth_in)
         truth, _ = decode(downlink, self.vehicle_id)
 
         packet = downlink
         try:
             forged = self.attack.apply(truth.copy())
-            packet = encode(forged)
+            packet = rewrite(downlink, forged)
         except Exception as exc:  # noqa: BLE001 - a broken attack must not take the link down
             errors.append(_err("attack", exc))
 
@@ -135,4 +138,4 @@ class Session:
 
 
 def _copy_l0(l0: L0Result) -> L0Result:
-    return L0Result(l0.sync_ok, l0.crc_ok, l0.seq_ok, l0.time_ok, list(l0.reasons))
+    return replace(l0, reasons=list(l0.reasons))

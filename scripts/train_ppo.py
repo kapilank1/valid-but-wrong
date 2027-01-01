@@ -67,9 +67,11 @@ def main() -> None:
     ap.add_argument("--out", default=None, help="override output .zip path")
     ap.add_argument("--metrics-out", default=None,
                     help="override metrics JSON path (default results/ppo_<schema>_metrics.json)")
+    ap.add_argument("--resume", default=None, help="continue from a checkpoint .zip up to --timesteps in total")
     args = ap.parse_args()
 
     from stable_baselines3 import PPO
+    from stable_baselines3.common.callbacks import CheckpointCallback
     from stable_baselines3.common.vec_env import SubprocVecEnv
 
     schema = SCHEMAS_BY_NAME[args.schema]
@@ -93,8 +95,14 @@ def main() -> None:
     model = PPO("MlpPolicy", venv, seed=args.seed, verbose=0, n_steps=512, batch_size=512,
                 gae_lambda=0.95, gamma=0.995, ent_coef=0.0, device="cpu",
                 policy_kwargs=dict(log_std_init=-1.0))
+    if args.resume:
+        model = PPO.load(args.resume, env=venv, device="cpu")
+        print(f"[train] resuming at {model.num_timesteps} steps")
+    checkpoints = CheckpointCallback(max(100_000 // args.n_envs, 1), str(ROOT / "data" / "cache" / "ppo_checkpoints"),
+                                     name_prefix=out_path.stem)
     t0 = time.time()
-    model.learn(total_timesteps=args.timesteps, progress_bar=False)
+    model.learn(total_timesteps=args.timesteps - model.num_timesteps, progress_bar=False, callback=checkpoints,
+                reset_num_timesteps=not args.resume)
     train_s = time.time() - t0
     venv.close()
 
@@ -121,7 +129,8 @@ def main() -> None:
         "detector": args.detector,
         "timesteps": args.timesteps,
         "n_envs": args.n_envs,
-        "train_seconds": round(train_s, 1),
+        "train_seconds": round(train_s, 1),        # since the resume, if resumed
+        "resumed_from": Path(args.resume).name if args.resume else None,
         "model_path": out_path.name,
         "ppo_train": ppo_train,
         "ppo_holdout": ppo_holdout,

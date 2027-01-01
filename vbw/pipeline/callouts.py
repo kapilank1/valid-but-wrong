@@ -61,6 +61,8 @@ def finding(verdict: Verdict, schema_name: str) -> str:
     Same priority as the detector's written explanation (BaseDetector._explain): the physics violation unless the
     learned layer scored higher, so the voice and the event log never blame different things.
     """
+    if not verdict.scored:
+        return "Link integrity failure." if not verdict.l0.usable else "Telemetry cannot be verified."
     finite = {c: abs(z) for c, z in verdict.l2_residuals.items() if z is not None and math.isfinite(z)}
     l2_leads = bool(finite) and verdict.l2_score > 0 and verdict.l2_score > verdict.l1_score
     if verdict.l1_violations and not l2_leads and (line := _l1_sentence(verdict, schema_name)):

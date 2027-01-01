@@ -125,6 +125,24 @@ static void test_decode_python_packets() {
   CHECK(encode(f) == p4);
 }
 
+static void test_unknown_version_is_rejected() {
+  Frame f;
+  f.schema_id = 3;
+  f.version = 2;
+  f.values = {0.0};
+  auto bytes = encode(f);
+  Frame g;
+  L0 l0;
+  std::string reason;
+  CHECK(!decode(bytes.data(), bytes.size(), g, l0, &reason));
+  CHECK(reason == "unsupported version 2");
+  // A version byte flipped in transit is still reported as corruption, so the detector gets to count it.
+  auto p1 = from_hex(kP1);
+  p1[4] ^= 0x10;
+  CHECK(decode(p1.data(), p1.size(), g, l0, &reason));
+  CHECK(!l0.crc_ok);
+}
+
 static void test_round_trip() {
   Frame f;
   f.schema_id = 1;
@@ -247,9 +265,11 @@ static void test_link_monitor() {
   in.crc_ok = false;
   r = m.receive(mk(11, 2.0), in);
   CHECK(!r.crc_ok && r.seq_ok && r.time_ok && r.sync_ok);
-  // NaN t compares false: never flagged, and the frame after it is not flagged either.
-  CHECK(m.receive(mk(12, std::numeric_limits<double>::quiet_NaN()), L0{}).time_ok);
-  CHECK(m.receive(mk(13, 0.5), L0{}).time_ok);
+  // A non-finite t is flagged and not remembered: the next frame is compared with the last finite t (2.0).
+  CHECK(!m.receive(mk(12, std::numeric_limits<double>::quiet_NaN()), L0{}).time_ok);
+  CHECK(!m.receive(mk(13, std::numeric_limits<double>::infinity()), L0{}).time_ok);
+  CHECK(!m.receive(mk(14, 0.5), L0{}).time_ok);
+  CHECK(m.receive(mk(15, 0.6), L0{}).ok());
   // reset() forgets history.
   m.reset();
   CHECK(m.receive(mk(100, 0.0), L0{}).ok());
@@ -302,6 +322,7 @@ static void test_udp_loopback() {
 int main() {
   test_crc();
   test_decode_python_packets();
+  test_unknown_version_is_rejected();
   test_round_trip();
   test_corruption();
   test_link_monitor();

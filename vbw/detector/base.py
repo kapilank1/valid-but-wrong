@@ -7,6 +7,9 @@ l1_score = soft(max rule residual / threshold); l2_score = soft(max(instant |z|,
 score = noisy-OR of the two; alert = k-of-n persistence with hysteresis (alerting.py). Everything is 0.5 exactly at
 its calibrated threshold, so τ = 0.5 means "some layer is at its clean-data limit".
 
+Frames that can't be scored never enter the history or the score-based alert state; StreamGuard (guard.py) counts them
+and raises its own alert, so making frames unscorable doesn't switch the detector off.
+
 If models/l2_<schema>.onnx is missing the detector runs L1-only (l2_score = 0); if l1_thresholds.json is missing
 it uses each rule's built-in default threshold.
 """
@@ -19,6 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from vbw.detector.alerting import AlertConfig, AlertState, combine, soft_ratio
+from vbw.detector.guard import StreamGuard
 from vbw.detector.l2 import MODELS_DIR, L2Model, ewma_update, l2_ratio
 from vbw.detector.physics import L1Checker, L1Config, L1Result
 from vbw.schema import ChannelSchema, Frame, L0Result, Verdict
@@ -47,17 +51,23 @@ class BaseDetector:
         self.l2 = L2Model.load(schema, models_dir) if l2 is True else (l2 or None)
         self.alert_config = alert or AlertConfig.load(schema.name)
         self.alert = AlertState(self.alert_config)
+        self.guard = StreamGuard(schema.channels)
         self.reset()
 
     def reset(self) -> None:
         self.l1.reset()
         self.alert.reset()
+        self.guard.reset()
         self._ewma = np.zeros(len(self.schema.channels))
-        self._last_t: float | None = None
         self._reason = ""
         self.last_l1: L1Result | None = None
         self.last_z = np.zeros(len(self.schema.channels))
         self.last_accepted = False
+
+    def _restart_history(self) -> None:
+        """Forget the track but keep every alert state: the stream moved to a new timeline (StreamGuard resync)."""
+        self.l1.reset()
+        self._ewma = np.zeros(len(self.schema.channels))
 
     # ------------------------------------------------------------------ layers
 
@@ -81,14 +91,13 @@ class BaseDetector:
         verdict = Verdict(frame.vehicle_id, frame.seq, frame.t, l0, detector=self.name)
         self.last_accepted = False
         x = frame_vector(frame, self.schema)
-        if not (l0.sync_ok and l0.crc_ok) or not np.all(np.isfinite(x)):
-            # Corrupted bits are L0's job; don't let them poison the physics history.
-            verdict.explanation = "Link integrity failure: " + ", ".join(l0.reasons or ["non-finite values"])
+        reason = self.guard.admit(frame.t, x.tolist(), l0)
+        if reason:
+            verdict.scored = False
+            verdict.explanation = f"Frame not scored: {reason}"
             return verdict
-        if self._last_t is not None and frame.t <= self._last_t:
-            verdict.explanation = "Out-of-order frame skipped by physics checks"
-            return verdict
-        self._last_t = frame.t
+        if self.guard.resynced:
+            self._restart_history()
         self.last_accepted = True
 
         l1 = self.l1.update(x, frame.t)
@@ -105,11 +114,17 @@ class BaseDetector:
 
     # ------------------------------------------------------------------ Detector protocol
 
-    def update(self, frame: Frame, l0: L0Result) -> Verdict:
-        verdict = self._score(frame, l0)
-        verdict.alert = self.alert.update(verdict.score)
-        if verdict.alert:
+    def _finish(self, verdict: Verdict, score_alert: bool) -> Verdict:
+        """Combine the score-based alert with the guard's. A physics finding explains more than "can't verify"."""
+        verdict.alert = score_alert or self.guard.alerting
+        if score_alert:
             verdict.explanation = self._reason
+        elif verdict.alert:
+            verdict.explanation = self.guard.explanation()
         elif verdict.score > self.alert_config.tau and not verdict.explanation:
             verdict.explanation = self._reason
         return verdict
+
+    def update(self, frame: Frame, l0: L0Result) -> Verdict:
+        verdict = self._score(frame, l0)
+        return self._finish(verdict, self.alert.update(verdict.score) if verdict.scored else self.alert.active)

@@ -65,7 +65,9 @@ class L3Model:
         return np.concatenate(out).astype(np.float64) if out else np.zeros(0)
 
     def score(self, logit: np.ndarray) -> np.ndarray:
-        return 1.0 / (1.0 + np.exp(-2.0 * (logit - self.logit_threshold)))
+        """An incomputable logit counts as maximally suspicious, like soft_ratio."""
+        p = 1.0 / (1.0 + np.exp(-2.0 * (logit - self.logit_threshold)))
+        return np.where(np.isnan(p), 1.0, p)
 
 
 class HardenedDetector(BaseDetector):
@@ -89,6 +91,11 @@ class HardenedDetector(BaseDetector):
         self._prev_x: np.ndarray | None = None
         self.l3_alert = AlertState(self.l3_alert_config())
 
+    def _restart_history(self) -> None:
+        super()._restart_history()
+        self._features.clear()
+        self._prev_x = None
+
     def _frame_features(self, x: np.ndarray) -> np.ndarray:
         rules = l3_rules(self.schema)
         ratios = np.array([self.last_l1.ratios.get(r.name, 0.0) for r in rules]) if self.last_l1 else np.zeros(len(rules))
@@ -97,8 +104,10 @@ class HardenedDetector(BaseDetector):
 
     def update(self, frame: Frame, l0: L0Result) -> Verdict:
         verdict = self._score(frame, l0)
+        if not verdict.scored:
+            return self._finish(verdict, self.alert.active or self.l3_alert.active)
         base_score, l3_score = verdict.score, 0.0
-        if self.l3 is not None and self.last_accepted:
+        if self.l3 is not None:
             x = self.l1.buffer.last(1)[0][0]
             self._features.append(self._frame_features(x))
             self._prev_x = x.copy()
@@ -115,7 +124,4 @@ class HardenedDetector(BaseDetector):
         if l3_alert and not base_alert:
             prob = f"P(forged) = {verdict.l3_prob:.2f}, " if verdict.l3_prob is not None else ""
             self._reason = f"Telemetry pattern matches forged-link signatures (discriminator {prob}sustained)"
-        verdict.alert = base_alert or l3_alert
-        if verdict.alert or (verdict.score > self.alert_config.tau and not verdict.explanation):
-            verdict.explanation = self._reason
-        return verdict
+        return self._finish(verdict, base_alert or l3_alert)

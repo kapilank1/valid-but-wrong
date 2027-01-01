@@ -186,7 +186,7 @@ function reduceTick(state: StreamState, tick: TickMessage): StreamState {
       ...next,
       lastAlert: {
         ...next.lastAlert,
-        t: tick.verdict.t,
+        t: tick.truth.t, // verdict.t is whatever the frame claimed
         explanation: tick.verdict.explanation || next.lastAlert.explanation,
         score: tick.verdict.score,
         detector: tick.verdict.detector,
@@ -201,8 +201,9 @@ function reduceTick(state: StreamState, tick: TickMessage): StreamState {
 }
 
 function reduceAlert(state: StreamState, verdict: TickMessage["verdict"], spoken: string): StreamState {
+  const t = missionTime(state) ?? verdict.t; // verdict.t is whatever the frame claimed
   const lastAlert: AlertInfo = {
-    t: verdict.t,
+    t,
     spoken,
     explanation: verdict.explanation,
     score: verdict.score,
@@ -214,7 +215,7 @@ function reduceAlert(state: StreamState, verdict: TickMessage["verdict"], spoken
     "alert",
     spoken || "Physics inconsistency detected",
     verdict.explanation || undefined,
-    verdict.t,
+    t,
   );
 }
 
@@ -242,7 +243,7 @@ export function selectAlertBanner(state: StreamState): AlertBannerView {
     state.lastAlert ??
     (live && verdict
       ? {
-          t: verdict.t,
+          t: t ?? verdict.t,
           spoken: "",
           explanation: verdict.explanation,
           score: verdict.score,

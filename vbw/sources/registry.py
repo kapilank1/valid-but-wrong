@@ -17,7 +17,7 @@ from vbw.sources.falcon9 import RATE_HZ as FALCON9_RATE_HZ
 from vbw.sources.falcon9 import Falcon9Source, falcon9_index
 from vbw.sources.mavlink_bridge import SitlSource
 from vbw.sources.quad_sim import MISSIONS, QuadSim, mission_plan
-from vbw.sources.spacecraft import SpacecraftSource, channel_labels
+from vbw.sources.spacecraft import SpacecraftSource, channel_labels, smap_msl_dir
 
 HERO_SLUG = "ses-9"
 QUAD_RATE_HZ = 20.0
@@ -118,13 +118,22 @@ def _sitl_scenario(port: int) -> dict:
     }
 
 
+def _downloaded_channels() -> list[tuple[str, str]]:
+    """The spacecraft channels on disk. SMAP/MSL isn't in the repo; without it the other scenarios still work."""
+    root = smap_msl_dir()
+    if not (root / "labeled_anomalies.csv").exists():
+        return []
+    return [(dataset, chan) for dataset, chan in SPACECRAFT_CHANNELS if (root / "test" / f"{chan}.npy").exists()]
+
+
 def list_scenarios() -> list[dict]:
-    """All scenarios, hero launch first, then the other launches, quad missions, spacecraft channels, SITL."""
+    """All scenarios, hero launch first, then the other launches, quad missions, spacecraft channels (if the data is
+    downloaded: scripts/fetch_smap.py), SITL."""
     launches = sorted(falcon9_index(), key=lambda launch: launch["slug"] != HERO_SLUG)
     return (
         [_falcon9_scenario(launch) for launch in launches]
         + [_quad_scenario(mission) for mission in MISSIONS]
-        + [_spacecraft_scenario(dataset, chan) for dataset, chan in SPACECRAFT_CHANNELS]
+        + [_spacecraft_scenario(dataset, chan) for dataset, chan in _downloaded_channels()]
         + [_sitl_scenario(SITL_PORT)]
     )
 

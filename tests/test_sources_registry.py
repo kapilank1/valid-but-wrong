@@ -10,8 +10,11 @@ from vbw.sources.registry import HERO_SLUG, list_scenarios, make_source
 REQUIRED_KEYS = {"id", "label", "schema", "vehicle_id", "rate_hz", "duration_s", "events", "description"}
 
 
+pytestmark = pytest.mark.usefixtures("smap_msl")
+
+
 @pytest.fixture(scope="module")
-def scenarios():
+def scenarios(smap_msl):
     return list_scenarios()
 
 
@@ -29,6 +32,14 @@ def test_catalog_shape(scenarios):
     assert len(by_kind(scenarios, "quad")) == 3
     assert len(by_kind(scenarios, "smap")) + len(by_kind(scenarios, "msl")) == 8
     assert [s["id"] for s in by_kind(scenarios, "sitl")] == ["sitl:udp:14550"]
+
+
+def test_catalog_works_without_the_smap_msl_download(scenarios, monkeypatch, tmp_path):
+    """A fresh clone has no SMAP/MSL; that must not take the Falcon 9 and quad scenarios down with it."""
+    monkeypatch.setattr("vbw.sources.registry.smap_msl_dir", lambda: tmp_path)
+    ids = [s["id"] for s in list_scenarios()]
+    assert ids == [s["id"] for s in scenarios if s["id"].split(":")[0] not in ("smap", "msl")]
+    assert ids[0] == f"falcon9:{HERO_SLUG}"
 
 
 def test_hero_launch_is_first_and_unique(scenarios):

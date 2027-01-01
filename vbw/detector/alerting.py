@@ -7,6 +7,7 @@ frames below τ_clear (< τ). A single glitchy frame never alerts; a real attack
 from __future__ import annotations
 
 import json
+import math
 from collections import deque
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -18,8 +19,12 @@ ALERT_PATH = ROOT / "models" / "l1_alert.json"
 
 
 def soft_ratio(ratio: float) -> float:
-    """Map a ratio-to-threshold into 0..1, with exactly 0.5 at the threshold (r²/(1+r²))."""
+    """Map a ratio-to-threshold into 0..1, with exactly 0.5 at the threshold (r²/(1+r²)).
+
+    A ratio that overflowed or can't be computed is maximally suspicious, never NaN (NaN > τ is False: silence)."""
     r2 = ratio * ratio
+    if not math.isfinite(r2):
+        return 1.0
     return r2 / (1.0 + r2)
 
 

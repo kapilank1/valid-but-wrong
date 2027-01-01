@@ -34,14 +34,21 @@ _META: dict[str, tuple[str, str, list[str], dict[str, Any]]] = {
                ["falcon9", "quad", "spacecraft"], {}),
     "coordinated": ("Coordinated", "Kinematically self-consistent fake trajectory that beats naive "
                     "per-channel physics rules.", ["falcon9", "quad"], {"channels": []}),
+    "nan_mask": ("NaN mask", "Bias plus NaN in one unrelated channel, so a detector that skips unscorable frames "
+                 "goes blind. Every L0 check passes.", ["falcon9", "quad"],
+                 {"channels": [], "offset": None, "mask_channel": ""}),
+    "time_jump": ("Clock poison", "Bias plus a single frame stamped far in the future, so every later frame looks "
+                  "out of order. L0 flags one frame.", ["falcon9", "quad"],
+                  {"channels": [], "offset": None, "jump_t": 1e9}),
     "ppo": ("PPO (learned)", "RL policy trained to maximise operator-picture error while staying under "
             "the detector's alert threshold.", ["falcon9", "quad"], {}),
     "ppo_r2": ("PPO round 2", "Arms race round 2: a PPO policy retrained against the hardened detector "
                "(round-1 discriminator).", ["falcon9"], {}),
+    "ppo_r3": ("PPO round 3", "Arms race round 3: a PPO policy retrained against hardened r2.", ["falcon9"], {}),
 }
 
 # Learned attacks: name -> model file suffix (models/ppo_<schema><suffix>.zip).
-_LEARNED = {"ppo": "", "ppo_r2": "_r2"}
+_LEARNED = {"ppo": "", "ppo_r2": "_r2", "ppo_r3": "_r3"}
 
 
 def _model_path(schema_name: str, attack: str = "ppo") -> Path:
@@ -71,6 +78,10 @@ def make_attack(name: str, schema: ChannelSchema, **params: Any) -> _Attack:
         from vbw.attacker.env import PpoR2Attack
 
         return PpoR2Attack(schema=schema, **_filter(PpoR2Attack, params))
+    if name == "ppo_r3":
+        from vbw.attacker.env import PpoR3Attack
+
+        return PpoR3Attack(schema=schema, **_filter(PpoR3Attack, params))
     cls = SCRIPTED.get(name)
     if cls is None:
         raise KeyError(f"unknown attack {name!r}; have {sorted(_META)}")

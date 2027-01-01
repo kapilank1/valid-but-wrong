@@ -222,7 +222,8 @@ void L2Model::zscore_last(const double* X, double* z) const {
   for (size_t c = 0; c < C; ++c) {
     const float residual = m.target[c] - m.out[c];
     double v = (static_cast<double>(residual) - norm_.res_median[c]) / mad_[c];
-    if (v < -zc) v = -zc;  // np.clip (NaN passes through)
+    if (std::isnan(v)) v = zc;  // incomputable = maximally surprising (L2Model.residuals_to_z)
+    else if (v < -zc) v = -zc;
     else if (v > zc) v = zc;
     z[c] = v;
   }

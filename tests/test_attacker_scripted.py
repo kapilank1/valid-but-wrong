@@ -11,7 +11,8 @@ from vbw.link.codec import LinkMonitor, encode
 from vbw.schema import FALCON9, Frame
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
-SCRIPTED_NAMES = ("none", "bias", "drift", "replay", "freeze", "coordinated")
+SCRIPTED_NAMES = ("none", "bias", "drift", "replay", "freeze", "coordinated", "nan_mask")
+# time_jump rewrites t on one frame by design, so it has its own test.
 
 
 def _frames(n: int = 1200, slug: str = "ses-10") -> list[Frame]:
@@ -58,7 +59,32 @@ def test_deterministic_with_seed(name):
     a.reset(42)
     b.reset(42)
     for x, y in zip(f1, f2):
-        assert a.apply(x).channels == b.apply(y).channels
+        np.testing.assert_equal(a.apply(x).channels, b.apply(y).channels)   # NaN == NaN
+
+
+def test_nan_mask_blanks_one_channel_and_lies_in_another():
+    atk = make_attack("nan_mask", FALCON9, start_t=30.0, intensity=1.0)
+    for f in _frames(400):
+        g = atk.apply(f)
+        bad = [c for c, v in g.channels.items() if np.isnan(v)]
+        assert bad == (["accel"] if f.t >= 30.0 else [])
+        assert g.channels["altitude"] - f.channels["altitude"] == pytest.approx(3000.0 if f.t >= 30.0 else 0.0)
+
+
+def test_time_jump_poisons_exactly_one_timestamp_and_survives_a_warm_up():
+    frames = _frames(400)
+    atk = make_attack("time_jump", FALCON9, start_t=30.0, intensity=1.0)
+    mon, flagged = LinkMonitor("f9"), 0
+    for f in frames:                                    # a mid-run swap warms the attack up to start_t inclusive
+        if f.t <= 30.0:
+            assert atk.apply(f).t == f.t
+    forged = [atk.apply(f) for f in frames if f.t > 30.0]
+    assert [g.t for g in forged].count(1e9) == 1 and forged[0].t == 1e9
+    for g in forged:
+        flagged += not mon.receive(encode(g))[1].ok
+    assert flagged == 1                                 # L0 objects to a single frame
+    atk.reset(0)
+    assert atk.apply(frames[-1]).t == 1e9
 
 
 def test_bias_actually_lies_after_start():

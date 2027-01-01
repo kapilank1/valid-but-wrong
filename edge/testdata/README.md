@@ -19,6 +19,10 @@ uv run python scripts/edge_golden.py
 | `golden_ses9_clean.csv` | 5450 | 0 | 0 | falcon9:ses-9, seed 0, no attack (full flight). |
 | `golden_ses9_bias.csv` | 5450 | 618 | 0 | falcon9:ses-9, seed 0, bias on altitude, intensity 1.0 (+3000 m) from T+190 s. |
 | `golden_ses9_ppo.csv` | 5450 | 398 | 0 | falcon9:ses-9, seed 0, PPO round-1 policy (models/ppo_falcon9.zip, base shadow detector, torch 1 thread) from T+190 s. |
+| `golden_nan_mask.csv` | 450 | 241 | 250 | first 450 frames, bias on altitude plus NaN accel from T+20 s (every frame unscorable). |
+| `golden_time_jump.csv` | 450 | 246 | 1 | first 450 frames, bias on altitude from T+20 s, first forged frame stamped t = 1e9. |
+| `golden_timeline_switch.csv` | 450 | 241 | 100 | first 450 frames, every t from T+20 s shifted by 1e6 s: unscorable, then a resync with the alert latched. |
+| `golden_overflow.csv` | 450 | 248 | 0 | first 450 frames, altitude = 3e38 (finite, but overflows L2) from T+20 s. |
 | `golden_link_faults.csv` | 416 | 0 | 6 | first 420 frames of falcon9:ses-9 seed 0, clean, with injected link faults (below). |
 
 ## Columns
@@ -32,10 +36,11 @@ t, seq, speed, altitude, vz, vx, downrange, accel, angle, q, l0_ok, accepted, l1
 - `t`, `seq`, channel values: the decoded frame (values are float32 on the wire, printed as the double the
   detector works in).
 - `l0_ok`: all four L0 checks passed; `sync_ok`, `crc_ok`, `seq_ok`, `time_ok`: the individual checks
-  (`LinkMonitor` updates its last seq / t on every decodable packet, including ones that fail).
-- `accepted`: `BaseDetector.last_accepted`, i.e. the frame entered the detector's history (sync and CRC ok,
-  all values finite, t > last accepted t). For a rejected frame every `l1r.*`, `l2z.*` and score is 0, and
-  `alert` is still the alert state machine fed a score of 0.
+  (`LinkMonitor` updates its last seq / t on every decodable packet, including ones that fail; not a non-finite t).
+- `accepted`: `BaseDetector.last_accepted`, i.e. the frame entered the detector's history (StreamGuard could
+  score it: sync and CRC ok, values and t finite, t a plausible step forward). For a rejected frame every
+  `l1r.*`, `l2z.*` and score is 0, the score-based alert state is left alone, and `alert` also covers the
+  guard's own unscorable-stream alert.
 - `l1r.<rule>`: signed residual / threshold of the newest frame (`L1Result.ratios`), 0 while not evaluable.
 - `l2z.<channel>`: `BaseDetector.last_z` (0 while the history is shorter than `l2.window + 2`).
 - `l1_score`, `l2_score`, `score`, `alert`: the `Verdict` fields.

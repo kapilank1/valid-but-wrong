@@ -17,6 +17,13 @@ describe("parseServerMessage", () => {
     expect(parseServerMessage(JSON.stringify({ type: "tick", truth: {} }))).toBeNull();
   });
 
+  it("keeps ticks whose reported time was forged to NaN (null on the wire)", () => {
+    const tick = makeTick(1, { a: 1 }, { a: 2 }, { alert: true });
+    const raw = JSON.stringify({ ...tick, reported: { ...tick.reported, t: null, channels: { a: null } } });
+    expect(parseServerMessage(raw)?.type).toBe("tick");
+    expect(parseServerMessage(JSON.stringify({ ...tick, truth: { ...tick.truth, t: null } }))).toBeNull();
+  });
+
   it("tolerates a tick without the attack field", () => {
     const { attack: _attack, ...rest } = makeTick(1, {}, {});
     const parsed = parseServerMessage(JSON.stringify(rest));

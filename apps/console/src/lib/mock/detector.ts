@@ -145,7 +145,7 @@ export class MockDetector {
     while (this.history.length > 2 && reported.t - (this.history[0]?.t ?? reported.t) > maxWindow) this.history.shift();
 
     const violations = this.runL1(reported);
-    const l1Score = violations.length === 0 ? 0 : Math.min(1, 0.6 + 0.2 * Math.max(...violations.map((v) => v.value / v.threshold - 1)));
+    const l1Score = violations.length === 0 ? 0 : Math.min(1, 0.6 + 0.2 * Math.max(...violations.map((v) => (v.value ?? Infinity) / v.threshold - 1)));
 
     const blindSpot = attack === "ppo" && this.name !== "hardened";
     const residuals = this.residuals(truth.channels, reported.channels, blindSpot ? 0.012 : 1);

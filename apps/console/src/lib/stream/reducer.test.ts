@@ -91,6 +91,14 @@ describe("selectAlertBanner", () => {
     expect(selectAlertBanner(cleared).active).toBe(false);
   });
 
+  it("times the banner by the true clock when the alerting frame carries a forged time", () => {
+    const forged = makeTick(10, {}, {}, { alert: true });
+    forged.verdict.t = 1e9;
+    const s = reduceAll([forged, { type: "alert", verdict: forged.verdict, spoken: "x" }]);
+    expect(s.lastAlert?.t).toBe(10);
+    expect(selectAlertBanner(reduceStream(s, makeTick(10 + ALERT_HOLD_S + 1, {}, {}))).active).toBe(false);
+  });
+
   it("falls back to the verdict when the tick beats its alert message", () => {
     const s = reduceStream(initialStreamState, makeTick(5, {}, {}, { alert: true, score: 0.7 }));
     const view = selectAlertBanner(s);

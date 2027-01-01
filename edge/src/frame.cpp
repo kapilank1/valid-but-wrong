@@ -46,8 +46,8 @@ inline void wr_u64(uint8_t* p, uint64_t v) {
   wr_u32(p + 4, static_cast<uint32_t>(v));
 }
 
-// double -> float32 like struct.pack('>f'): round to nearest; out-of-range finite values become +-inf instead of
-// raising (Python raises OverflowError; we never encode such values in practice).
+// double -> float32 like struct.pack('>f'): round to nearest; out-of-range finite values become +-inf (the Python
+// encoder does the same).
 inline float narrow(double v) {
   constexpr double kMax = static_cast<double>(std::numeric_limits<float>::max());
   if (v > kMax || v < -kMax) {   // includes +-inf; NaN falls through to the cast (stays a quiet NaN)
@@ -123,7 +123,13 @@ bool decode(const uint8_t* data, size_t n, Frame& out, L0& l0, std::string* reas
 
   if (sync != kSyncMarker) l0.sync_ok = false;
   const uint16_t crc = rd_u16(data + expected_len - kCrcSize);
-  if (crc != crc16_ccitt(data, expected_len - kCrcSize)) l0.crc_ok = false;
+  if (crc != crc16_ccitt(data, expected_len - kCrcSize)) {
+    l0.crc_ok = false;
+  } else if (out.version != kFrameVersion) {
+    // Intact, so the sender meant it: a layout this build doesn't know (version 2, authenticated, is Python only).
+    if (reason) *reason = "unsupported version " + std::to_string(out.version);
+    return false;
+  }
   return true;
 }
 
@@ -159,18 +165,21 @@ std::vector<uint8_t> encode(const Frame& f) {
 }
 
 void LinkMonitor::reset() {
-  has_last_ = false;
+  has_last_ = has_last_t_ = false;
   last_seq_ = 0;
   last_t_ = 0;
 }
 
 L0 LinkMonitor::receive(const Frame& f, L0 l0) {
-  if (has_last_) {
-    if (f.seq != static_cast<uint16_t>(last_seq_ + 1)) l0.seq_ok = false;
-    if (f.t <= last_t_) l0.time_ok = false;   // NaN compares false, exactly as in Python
-  }
+  if (has_last_ && f.seq != static_cast<uint16_t>(last_seq_ + 1)) l0.seq_ok = false;
   has_last_ = true;
   last_seq_ = f.seq;
+  if (!std::isfinite(f.t)) {
+    l0.time_ok = false;   // and not a time the next frame can be compared with
+    return l0;
+  }
+  if (has_last_t_ && f.t <= last_t_) l0.time_ok = false;
+  has_last_t_ = true;
   last_t_ = f.t;
   return l0;
 }

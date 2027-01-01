@@ -7,6 +7,8 @@ import math
 import time
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from vbw.pipeline.fakes import FakeWorld
 from vbw.pipeline.runner import Runner, RunnerConfig
 from vbw.schema import FALCON9, Frame, L0Result, Verdict, Violation
@@ -120,6 +122,15 @@ def test_rows_use_run_start_plus_mission_time():
     assert row[0] == T0 + timedelta(seconds=3.0) and row[3] == 3.0
     assert row[5] is True and row[11] is True and row[12] is True          # alert, attack_active, l0_ok
     assert json.loads(row[14])[0]["rule"] == "vz_vs_dalt"
+
+
+@pytest.mark.parametrize("forged_t", [1e9, 1e300, math.nan, math.inf])
+def test_a_forged_timestamp_does_not_lose_or_misplace_the_row(forged_t):
+    tick = make_tick(make_run(), 30, active=True)
+    tick.reported.t = tick.verdict.t = forged_t
+    expected = T0 + timedelta(seconds=3.0)
+    assert [r[0] for r in frame_rows(tick)] == [expected, expected]
+    assert verdict_row(tick)[0] == expected and verdict_row(tick)[3] == 3.0
 
 
 def test_non_finite_scores_become_null():

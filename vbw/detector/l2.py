@@ -61,12 +61,14 @@ def l2_inputs(X: np.ndarray, norm: L2Norm) -> np.ndarray:
     mean, std, dstd = norm.arrays()
     values = (X[..., 1:, :] - mean) / std
     deltas = np.diff(X, axis=-2) / dstd
-    return np.concatenate([values, deltas], axis=-1).astype(np.float32)
+    with np.errstate(over="ignore"):       # absurd values become inf; residuals_to_z turns the result into ±Z_CLIP
+        return np.concatenate([values, deltas], axis=-1).astype(np.float32)
 
 
 def l2_target(X_prev: np.ndarray, X_next: np.ndarray, norm: L2Norm) -> np.ndarray:
     """Normalized delta the model should predict."""
-    return ((X_next - X_prev) / np.asarray(norm.dstd)).astype(np.float32)
+    with np.errstate(over="ignore"):
+        return ((X_next - X_prev) / np.asarray(norm.dstd)).astype(np.float32)
 
 
 def training_pairs(X: np.ndarray, norm: L2Norm, stride: int = 1) -> tuple[np.ndarray, np.ndarray]:
@@ -107,13 +109,17 @@ class L2Model:
         return np.concatenate(outs) if outs else np.zeros((0, len(self.norm.channels)), np.float32)
 
     def residuals_to_z(self, residual: np.ndarray) -> np.ndarray:
-        return np.clip((residual - self._med) / self._mad, -Z_CLIP, Z_CLIP)
+        """An incomputable residual (absurd inputs overflow the GRU to NaN) is maximally surprising. Left as NaN it
+        would stay in the EWMA for good and silence L2."""
+        z = np.clip((residual - self._med) / self._mad, -Z_CLIP, Z_CLIP)
+        return np.where(np.isnan(z), Z_CLIP, z)
 
     def zscore_last(self, X: np.ndarray) -> np.ndarray:
         """Signed z per channel of the newest frame of a [>= W+2, C] window."""
         span = X[-self.needs:]
         pred = self.predict(l2_inputs(span[None, :-1], self.norm))[0]
-        return self.residuals_to_z(l2_target(span[-2], span[-1], self.norm) - pred)
+        with np.errstate(invalid="ignore"):
+            return self.residuals_to_z(l2_target(span[-2], span[-1], self.norm) - pred)
 
     def residual_series(self, X: np.ndarray, last: int | None = None) -> tuple[np.ndarray, np.ndarray]:
         """Raw normalized residuals and targets for every frame of [..., T, C] (0 where history is too short).

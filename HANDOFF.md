@@ -175,3 +175,41 @@ Living log of the build. If a session is cut off, the next one starts here.
     p50 (L1 3.1, L2 26.4), 32,550 frames/s → `results/edge_bench.json` (Python 1.19 ms/frame).
   - Not done: test_l1.cpp, tests/test_edge_*.py, edge/README.md, live UDP end-to-end eval, phase 2.
   - Website handoff: `docs/WEBSITE_BRIEF.md` (all facts + sources + rules); `.cursor/rules/project.mdc` points at it.
+- 2026-10-24 ~18:45: judge site in `apps/site/` (Next.js static export). Did not touch `vbw/`, `apps/console/`, `edge/`,
+  `models/`, or `results/`.
+  - `scripts/export_site_data.py` copies the six results JSON files the site quotes and writes `facts.json` plus
+    SES-9 replays (`ses9_ppo.json` PPO from T+190 s, `ses9_bias.json` bias at T+60 s, intensity 1). Same scoring path
+    as `eval_detector.run_one` on holdout seed 0. PPO replay: base alert 315.1 s / 23.8 km lie, hardened 34.3 s / 0.61 km
+    (eval onset is 35% of the flight, so the published SES-9 row stays 315 s / 23.8 km and 34 s / 0.6 km).
+  - The page reads those files. Display rounding is tested in `apps/site/src/lib/metrics.test.ts` (8 tests): hero,
+    both results tables, arms race, TensorRT, NASA F1, edge parity, and byte-identical copies of `results/`.
+  - Checked in the browser at 1440×900 and 375×812. Replay scrubber jump-to-attack moved the slider from sample 452
+    (T+224.3 s, lie 0.61 km, hardened score 0.77) to sample 381. No horizontal overflow at 375 px.
+  - Placeholders left on purpose: team names, Devpost URL, demo video URL, `public/images/console.png`.
+  - Not pushed and not deployed.
+- 2026-10-25 ~01:50–02:20: public demo link (option B: laptop + Cloudflare quick tunnels).
+  - Installed cloudflared 2026.10.3 (winget). New `scripts/public_link.ps1`: two quick tunnels, API on 8010 with
+    `VBW_CORS_ORIGINS` = console tunnel URL, console production-built with `NEXT_PUBLIC_VBW_API` = API tunnel URL into
+    `NEXT_DIST_DIR=.next-public` (new `distDir` override in `apps/console/next.config.ts`, so the dev server's `.next`
+    is untouched), served on 3010 via `node node_modules\next\dist\bin\next start` (Start-Process can't launch the
+    pnpm .ps1 shim). Ports 8010/3010 avoid the dev console (3000), API (8000) and apps/site (3001).
+  - Console health-probe timeout 1.5 s → 4 s (`apps/console/src/lib/config.ts`): a fresh tunnel's first request can be
+    slow, and the console would otherwise fall back to mock mode.
+  - Bugs found while testing the script: process cleanup missed quoted command lines (`"next" "start" "-p"`), so a
+    stale console served deleted chunks (ChunkLoadError); cleanup now strips quotes and also stops whatever listens on
+    the script's ports. Verified twice in a browser: LIVE through the tunnel, full ▶ Demo (PPO lie 3.8–4.0 km, hardened
+    alert at T+290 s), 4 Cartesia callouts 200.
+- 2027-01-01: hardening pass (branch `harden-and-test`).
+  - **Bypasses.** Anything that made `BaseDetector._score` return early was silent: a NaN channel, or every frame after one
+    with t=1e9 (`_last_t` stuck). `StreamGuard` now counts unscorable frames and alerts on 10 of 20, believes no jump over
+    5 s, and follows a new timeline after 10 s with the alert latched. Why latched: the physics history has to restart
+    there, so a lie that began before the restart would look self-consistent afterwards. Why unscorable frames skip the
+    score alert state: as zeros they would dilute 3-of-5 and clear a live alert. Overflowing residuals used to count as
+    0 and are now maximally suspicious. Measured before and after in `results/bypass_*.json`.
+  - The console and the store used the reported clock for plots and rows, so a forged t broke them too: now `truth.t`.
+  - **Fresh clone:** `list_scenarios()` raised without SMAP/MSL, so a new clone had no scenarios at all. The site's
+    checksums were of CRLF copies and could only pass on Windows; `.gitattributes` now pins LF.
+  - **Fuzzing** found one bug: `encode` raised OverflowError beyond float32. It now sends ±inf, like the C++ encoder.
+  - **Authentication:** counter starts at the sender's wall clock in ns. The tag covers the full vehicle id because the
+    16-bit hash collides. With a key, version 1 frames fail, or stripping the tag would be the way around it.
+  - **Chaos test** built and unit-tested against a simulated cluster only. No results file exists.

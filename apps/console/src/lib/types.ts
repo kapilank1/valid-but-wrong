@@ -73,13 +73,15 @@ export interface L0Result {
   seq_ok: boolean;
   time_ok: boolean;
   reasons: string[];
+  vehicle_ok?: boolean; // the frame names the vehicle this link belongs to (absent from older servers)
+  auth_ok?: boolean | null; // HMAC check; null when link authentication is off
   ok: boolean; // added by Verdict.to_dict()
 }
 
 export interface Violation {
   rule: string;
   channels: string[];
-  value: number;
+  value: number | null; // null when the residual overflowed (inf on the Python side)
   threshold: number;
   message: string;
 }
@@ -98,6 +100,7 @@ export interface Verdict {
   alert: boolean;
   explanation: string;
   detector: string; // "base" | "hardened"
+  scored?: boolean; // false: the detector couldn't judge this frame, so score 0 says nothing (absent on old servers)
 }
 
 // --------------------------------------------------------------------------- catalog & status

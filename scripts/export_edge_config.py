@@ -22,6 +22,7 @@ from pathlib import Path
 
 import vbw.detector.physics as physics
 from vbw.detector.alerting import AlertConfig
+from vbw.detector import guard
 from vbw.detector.l2 import MODELS_DIR, Z_CLIP, L2Norm, model_paths
 from vbw.detector.physics import NOMINAL_RATE_HZ, RULES_BY_SCHEMA, L1Config
 from vbw.schema import SCHEMAS_BY_NAME, ChannelSchema
@@ -126,6 +127,12 @@ def config_entries(schema: ChannelSchema, cfg_dir: Path, models_dir: Path = MODE
         ("alert.clear_frames", [int(alert.clear_frames)]),
         ("alert.clear_ratio", [float(alert.clear_ratio)]),
         ("alert.warmup", [int(alert.warmup)]),
+        ("guard.max_gap_s", [float(guard.MAX_GAP_S)]),
+        ("guard.resync_s", [float(guard.RESYNC_S)]),
+        ("guard.resync_frames", [guard.RESYNC_FRAMES]),
+        ("guard.k", [guard.UNSCORABLE_K]),
+        ("guard.n", [guard.UNSCORABLE_N]),
+        ("guard.clear_frames", [guard.UNSCORABLE_CLEAR]),
     ]
     return entries
 

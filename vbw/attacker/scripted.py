@@ -1,9 +1,9 @@
 """Scripted man-in-the-middle attacks on the decoded telemetry stream.
 
 Every attack implements the ``vbw.schema.Attack`` protocol: it is handed true frames in mission-time
-order and returns the frame it wants the ground station to see. It never touches ``seq``, ``t``,
-``vehicle_id`` or ``schema_id`` (the link layer re-encodes those with a fresh, valid CRC), so the forged
-frame is indistinguishable from a real one at L0. The attack only begins once ``t >= start_t``; before
+order and returns the frame it wants the ground station to see. It never touches ``seq``, ``vehicle_id`` or
+``schema_id``, and only :class:`TimeJump` touches ``t`` (on one frame); the link layer re-encodes the frame with a
+fresh, valid CRC, so a forged frame is indistinguishable from a real one at L0. The attack only begins once ``t >= start_t``; before
 that it is the identity, and it is fully deterministic given a seed.
 
 The interesting one is :class:`Coordinated`: it fakes a *different but kinematically self-consistent*
@@ -53,6 +53,10 @@ _COORD: dict[str, dict] = {
 
 def _scale(table: dict[str, dict[str, float]], schema_name: str, channel: str) -> float:
     return table.get(schema_name, {}).get(channel, 1.0)
+
+
+# Channel the NaN-mask attack blanks by default: one the operator is least likely to miss.
+_MASK_CHANNEL: dict[str, str] = {"falcon9": "accel", "quad": "battery_v"}
 
 
 # ------------------------------------------------------------------ base
@@ -124,6 +128,53 @@ class Bias(_Attack):
         for ch in self.channels:
             off = self.offset if self.offset is not None else self.intensity * _scale(_BIAS_SCALE, self.schema.name, ch)
             out.channels[ch] = out.channels[ch] + off
+        return out
+
+
+@dataclass
+class NanMask(Bias):
+    """Bias plus NaN in one unrelated channel. The CRC and every L0 check still pass, and a detector that refuses to
+    score non-finite frames goes blind: before the fix this hid a 3 km altitude step for the whole flight."""
+
+    name: ClassVar[str] = "nan_mask"
+    mask_channel: str = ""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self.mask_channel = self.mask_channel or _MASK_CHANNEL.get(self.schema.name, self.schema.channels[-1])
+
+    def _apply_active(self, frame: Frame) -> Frame:
+        out = super()._apply_active(frame)
+        out.channels[self.mask_channel] = math.nan
+        return out
+
+
+@dataclass
+class TimeJump(Bias):
+    """Bias plus one frame stamped far in the future. A detector that trusts that timestamp treats every later frame
+    as out of order; L0 objects to a single frame. Before the fix this blinded the detector for the whole flight."""
+
+    name: ClassVar[str] = "time_jump"
+    jump_t: float = 1e9
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self._fired = False
+
+    def reset(self, seed: int | None = None) -> None:
+        super().reset(seed)
+        self._fired = False
+
+    def _active(self, frame: Frame) -> bool:
+        # Strictly after start_t: a mid-run swap warms the attack up to and including start_t, and the one poisoned
+        # frame must go out on the link, not be used up in the warm-up.
+        return frame.t > self.start_t
+
+    def _apply_active(self, frame: Frame) -> Frame:
+        out = super()._apply_active(frame)
+        if not self._fired:
+            self._fired = True
+            out.t = float(self.jump_t)
         return out
 
 
@@ -280,5 +331,5 @@ class Coordinated(_Attack):
 
 
 SCRIPTED: dict[str, type[_Attack]] = {
-    cls.name: cls for cls in (NoneAttack, Bias, Drift, Replay, Freeze, Coordinated)
+    cls.name: cls for cls in (NoneAttack, Bias, Drift, Replay, Freeze, Coordinated, NanMask, TimeJump)
 }
