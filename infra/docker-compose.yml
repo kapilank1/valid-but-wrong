@@ -37,6 +37,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql://vbw:vbw@db:5432/vbw}
       VBW_DB_AUTO_INIT: ${VBW_DB_AUTO_INIT:-1}
       VBW_CORS_ORIGINS: ${VBW_CORS_ORIGINS:-}
+      VBW_LINK_KEY: ${VBW_LINK_KEY:-}      # hex; set it to authenticate frames (README, Link authentication)
     ports:
       - "8000:8000"
     volumes:

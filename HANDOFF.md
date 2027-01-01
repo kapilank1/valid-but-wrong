@@ -199,3 +199,17 @@ Living log of the build. If a session is cut off, the next one starts here.
     stale console served deleted chunks (ChunkLoadError); cleanup now strips quotes and also stops whatever listens on
     the script's ports. Verified twice in a browser: LIVE through the tunnel, full ▶ Demo (PPO lie 3.8–4.0 km, hardened
     alert at T+290 s), 4 Cartesia callouts 200.
+- 2027-01-01: hardening pass (branch `harden-and-test`).
+  - **Bypasses.** Anything that made `BaseDetector._score` return early was silent: a NaN channel, or every frame after one
+    with t=1e9 (`_last_t` stuck). `StreamGuard` now counts unscorable frames and alerts on 10 of 20, believes no jump over
+    5 s, and follows a new timeline after 10 s with the alert latched. Why latched: the physics history has to restart
+    there, so a lie that began before the restart would look self-consistent afterwards. Why unscorable frames skip the
+    score alert state: as zeros they would dilute 3-of-5 and clear a live alert. Overflowing residuals used to count as
+    0 and are now maximally suspicious. Measured before and after in `results/bypass_*.json`.
+  - The console and the store used the reported clock for plots and rows, so a forged t broke them too: now `truth.t`.
+  - **Fresh clone:** `list_scenarios()` raised without SMAP/MSL, so a new clone had no scenarios at all. The site's
+    checksums were of CRLF copies and could only pass on Windows; `.gitattributes` now pins LF.
+  - **Fuzzing** found one bug: `encode` raised OverflowError beyond float32. It now sends ±inf, like the C++ encoder.
+  - **Authentication:** counter starts at the sender's wall clock in ns. The tag covers the full vehicle id because the
+    16-bit hash collides. With a key, version 1 frames fail, or stripping the tag would be the way around it.
+  - **Chaos test** built and unit-tested against a simulated cluster only. No results file exists.

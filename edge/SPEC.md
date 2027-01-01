@@ -1,5 +1,12 @@
 # vbw_edge: C++ edge monitor — build contract
 
+> **Update (2027-01-01):** the monitor shared both detector bypasses with the Python code (NaN in a channel, one
+> far-future timestamp) and has the same fix, `edge/src/guard.{hpp,cpp}`, a port of `vbw/detector/guard.py`. New golden
+> sets: `nan_mask`, `time_jump`, `timeline_switch`, `overflow`. CTest, including parity, now runs in CI on Linux
+> (GCC) and Windows (MSVC), so the Linux build listed under phase 2 works. `tests/test_edge_parity_inputs.py` checks that
+> the configs and the small golden sets match the current Python detector. `results/edge_bench.json` predates the guard.
+> On the dev machine Windows Application Control blocks locally built executables, so tests run in CI only.
+
 > **Status (2026-10-24 15:35, PAUSED by the user):** the four build agents stopped on an API session limit; their work
 > is on disk. `powershell -ExecutionPolicy Bypass -File edge\build.ps1 -Test` builds everything and **3/3 CTest suites
 > pass** (test_frame, test_config, test_detector). test_detector proves **bit-exact parity** with the Python
@@ -49,9 +56,15 @@ sync u32 = 0x1ACFFC1D | version u8 = 1 | schema_id u8 | vid_hash u16 | seq u16 |
 `crc` = CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no xorout) over every byte before it.
 `vid_hash` = CRC-16/CCITT-FALSE of the vehicle_id UTF-8 string. Vehicles are keyed by `(schema_id, vid_hash)`.
 Check value for CRC-16/CCITT-FALSE("123456789") = 0x29B1.
-L0 per vehicle (`LinkMonitor`): sync_ok, crc_ok, seq_ok (seq == last+1 mod 65536), time_ok (t > last t).
-The detector skips frames with a sync/CRC failure or non-finite values, and frames whose t <= last accepted t
-(exactly as `BaseDetector._score`).
+L0 per vehicle (`LinkMonitor`): sync_ok, crc_ok, seq_ok (seq == last+1 mod 65536), time_ok (t finite and > last t; a
+non-finite t is not remembered).
+An intact packet with any other version is rejected as unparseable. Version 2 (authenticated, see `docs/CONTRACT.md`) is
+Python only.
+
+`StreamGuard` decides which frames are scored, exactly as `vbw/detector/guard.py`. It refuses frames with a sync/CRC
+failure, non-finite values or t, t <= last accepted t, or t more than `guard.max_gap_s` ahead. Refused frames are counted
+(10 of 20 alerts) and never reach the score-based alert state. A consistent new timeline is followed after
+`guard.resync_s`, which restarts the L1/L2 history and latches the alert until `reset()`.
 
 Values are float32 on the wire; the detector works in double on those float32 values (`wire_round` in Python).
 
@@ -74,6 +87,7 @@ Paths are relative to the config file's directory.
 | `l2.window` | `L2_WINDOW` (20); the model needs `window + 2` frames |
 | `l2.mean`, `l2.std`, `l2.dstd`, `l2.res_median`, `l2.res_mad` | per-channel arrays from `models/l2_<schema>_norm.json` |
 | `l2.inst_threshold`, `l2.ewma_alpha`, `l2.ewma_threshold`, `l2.z_clip` | scalars |
+| `guard.*` | the constants of `vbw/detector/guard.py` |
 | `alert.tau`, `alert.k`, `alert.n`, `alert.clear_frames`, `alert.clear_ratio`, `alert.warmup` | `AlertConfig.load(schema)` |
 
 ## 3. Golden parity file (`edge/testdata/golden_<name>.csv`), written by `scripts/edge_golden.py`
@@ -91,7 +105,7 @@ l2_score, score, alert`
 
 Required golden sets: `ses9_clean` (falcon9:ses-9, no attack), `ses9_bias` (bias intensity 1 at T+190 s),
 `ses9_ppo` (PPO r1 at T+190 s), plus `link_faults` (a short clean stream with injected bad CRC, bad sync, seq jump,
-non-monotonic t and a NaN value).
+non-monotonic t and a NaN value), and the guard's sets: `nan_mask`, `time_jump`, `timeline_switch` and `overflow`.
 
 Parity tolerances: L1 ratios abs 1e-9 (relative 1e-9 for large values), L2 z abs 1e-4, scores abs 1e-6, alerts exact.
 

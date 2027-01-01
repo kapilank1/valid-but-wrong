@@ -4,6 +4,7 @@ Streaming detector for CRC-valid but physically wrong telemetry.
 
 | Layer | Module | What it does |
 |-------|--------|--------------|
+| guard | `guard.py` | Decides whether a frame can be scored. Too many that can't is an alert; a bad timestamp is not believed; following a new timeline latches the alert. |
 | L1 | `physics.py` | Pure physics-consistency rules over a ring buffer of recent frames. Thresholds in `models/l1_thresholds.json`. |
 | L2 | `l2.py` | Small GRU that predicts the next frame from the last 20; ONNX Runtime inference; robust z-scores of the residuals. |
 | score / alert | `base.py` | `BaseDetector(schema)`: combines L1 + L2, persistence + hysteresis alerting, warm-up handling. |

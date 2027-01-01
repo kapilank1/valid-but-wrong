@@ -1,4 +1,19 @@
-# CONTINUE HERE: Valid-But-Wrong build state (updated 2026-10-24 ~18:45 PDT)
+# CONTINUE HERE: Valid-But-Wrong build state (updated 2027-01-01)
+
+> **Latest (2027-01-01): hardening, on branch `harden-and-test`, pull request into `main`.** This block is newer than
+> everything below it.
+> - **Two total bypasses fixed** (NaN in a channel; one frame at t=1e9): 0/6 → 6/6 within 0.9 s, both detectors, Python
+>   and C++; published runs unchanged, clean 0/18 (`results/bypass_eval.json`). Design: `vbw/detector/guard.py`.
+> - **CI** (`.github/workflows/ci.yml`): Python, console, site, C++ on Linux and Windows. A fresh clone passes.
+> - **Property tests** (`tests/test_properties.py`), **vehicle-hash check and optional HMAC frames** (`VBW_LINK_KEY`,
+>   off by default; `docs/CONTRACT.md`), **chaos test** (`scripts/fleet_chaos.py`).
+> - **Not run:** the chaos test on a real cluster (no Docker or kubectl on the Windows machine; run it on the Mac after
+>   `kubectl apply -k infra/k8s`), and the edge benchmark with the new guard.
+> - **Next, needs the user's go-ahead:** arms race round 3 (PPO vs hardened r2, then L3 r3; ship only if it beats r2
+>   with no new false alerts).
+> - **Windows machine:** Application Control blocks `pytest.exe`, locally built C++ executables and the compiled part of
+>   Hypothesis ≥ 6.156. Use `uv run python -m pytest`, let CI run the C++ tests, and keep the Hypothesis pin.
+> - Tests: Python 429 passed, 1 skipped; console 78; site 8.
 
 > **NEXT TASK: ship assets, then submit.** The judge site is in `apps/site/` (static Next.js). `pnpm --dir apps/site test`
 > passes; `pnpm --dir apps/site build` exports `apps/site/out` (a preview server can lock `out/` on Windows — close it

@@ -54,6 +54,28 @@ before that alert. Bias and replay lies are their full size at onset (a 3 km ste
   re-checked live against hardened r2, which catches it at 0.4 in 3.6 s in the eval); at full intensity it is caught
   in seconds.
 
+### Two bypasses we shipped, and the fix
+
+After the hackathon we found two ways to switch the detector off completely, by making it skip frames. Each hides the 3 km constant bias from the table above, which is otherwise caught in 0.6 s. Both were
+reproduced on all six held-out launches before anything was changed:
+
+- **NaN mask.** Put NaN in one channel. The CRC is valid and every link check passes, but the detector can't score a
+  NaN, so it returned "score 0, no alert" for every frame.
+- **Clock poison.** Stamp a single frame `t = 1e9`. The detector believed it, and then discarded every real frame after
+  it as "out of order", for the rest of the flight.
+
+| Attack (3 km bias plus…) | Before: base | Before: hardened | After: base | After: hardened |
+|---|---|---|---|---|
+| NaN mask | **0/6** | **0/6** | 6/6, 0.9 s | 6/6, 0.9 s |
+| Clock poison | **0/6** | **0/6** | 6/6, 0.8 s | 6/6, 0.8 s |
+
+Now a frame that can't be scored counts as evidence: 10 of the last 20 raises an alert that says why. One timestamp far
+ahead is not believed. If the stream really moves to another timeline the detector follows it after 10 s, but keeps the
+alert latched until it is reset, so an attacker can't use the recovery to wipe the history. The fix changed none of the
+144 attack runs in the published evaluation, and clean false alerts stayed at 0/18 for both detectors. The C++ monitor
+had the same two holes and got the same fix. Numbers: `results/bypass_eval.json`, from `results/bypass_before.json`
+and `results/bypass_after.json`.
+
 ### Arms race
 
 The PPO attacker and the L3 discriminator were trained against each other for two rounds (`results/arms_race.json`;
@@ -104,8 +126,10 @@ flowchart LR
   end
   SRC -->|frames| ENC[CCSDS-style codec<br/>sync + seq + CRC-16]
   ENC --> MITM{{MITM attacker<br/>decode, rewrite, re-encode<br/>with a valid CRC}}
-  MITM --> L0[L0 link integrity<br/>sync, CRC, seq, time]
-  L0 --> L1[L1 physics<br/>windowed consistency rules]
+  MITM --> L0[L0 link integrity<br/>sync, CRC, seq, time,<br/>vehicle, optional HMAC]
+  L0 --> GUARD[Stream guard<br/>can this frame be scored?]
+  GUARD -->|too many can't| ALERT
+  GUARD --> L1[L1 physics<br/>windowed consistency rules]
   L1 --> L2[L2 learned dynamics<br/>GRU next-step, ONNX Runtime]
   L2 --> L3[L3 discriminator<br/>trained on attacker output]
   L3 --> ALERT[k-of-n alerting<br/>+ explanation]
@@ -118,7 +142,8 @@ flowchart LR
 
 | Layer | What it checks | Where |
 |---|---|---|
-| **L0** link integrity | Sync marker, CRC-16/CCITT-FALSE, monotonic sequence, mission clock. Every forged frame **passes** this, which is the point. | `vbw/link/codec.py` |
+| **L0** link integrity | Sync marker, CRC-16/CCITT-FALSE, monotonic sequence, mission clock, and the vehicle hash in the header. Forged values **pass** all of it, which is the point (unless the optional [authentication](#link-authentication-optional) is on). | `vbw/link/codec.py` |
+| Stream guard | Whether a frame can be scored at all: link check failed, NaN or infinity, out of order, or a clock that jumped more than 5 s ahead. 10 unscorable frames in the last 20 is an alert in itself. | `vbw/detector/guard.py` |
 | **L1** physics | Eleven rules that real flight obeys: vz agrees with d(altitude)/dt (over 10 s, and over 60 s where the webcast's own glitches cancel out), vx with the downrange rate, accel with the speed rate, speed with hypot(vx, vz), flight-path angle with the velocity vector, dynamic pressure with altitude through a fitted atmosphere, the trajectory stays in the corridor every launch has flown, accel and jerk stay in their envelopes, no frozen channels. Windowed and integrated, because webcast data is only loosely self-consistent. Thresholds are calibrated on clean training launches. | `vbw/detector/physics.py` |
 | **L2** learned dynamics | A GRU predicts the next frame from the last 2 s. Robust z-scores of the prediction error catch steps (instant) and slow drifts (EWMA). Exported to ONNX, under 2 ms per frame on CPU. | `vbw/detector/l2.py` |
 | **L3** hardened | A 1D-CNN over the last 4 s of L1 / L2 features, trained on windows the attackers forged (scripted attacks and both PPO rounds), so it learns attack signatures that stay under every single threshold. Training windows are balanced per flight phase, and the corridor feature is left out, so L3 doesn't learn "unusual phase = forged". | `vbw/detector/l3.py` |
@@ -128,6 +153,34 @@ flowchart LR
 freeze, a *coordinated* attack that fakes a kinematically self-consistent trajectory, and a **PPO agent** that
 learned, against the live detector, how to grow the operator's altitude error without tripping an alert
 (`vbw/attacker/env.py`, a Gymnasium env). **PPO round 2** is the same agent retrained against the hardened detector.
+**NaN mask** and **Clock poison** aim at the detector itself instead of at its thresholds
+([above](#two-bypasses-we-shipped-and-the-fix)).
+
+### Link authentication (optional)
+
+Set `VBW_LINK_KEY` (hex, at least 16 bytes, for example from `openssl rand -hex 32`) and the pipeline switches to
+version 2 frames, which carry a 64-bit counter and an HMAC-SHA256 tag truncated to 128 bits. It is off by default: the
+version 1 bytes, the man-in-the-middle demo and the C++ monitor don't change.
+
+| | Stopped by authentication? |
+|---|---|
+| In-path attacker without the key rewrites values and fixes the CRC | **Yes.** Every rewritten frame fails at L0 and the operator gets an alert |
+| Stripping the tag (sending version 1), or a frame from another vehicle | **Yes** |
+| Replaying recorded frames to a running receiver | **Yes**, the counter must increase. A receiver that restarts has forgotten the last counter and would accept old frames until it sees a newer one |
+| **Compromised sender**, a faulty sensor, or a stolen key | **No.** The lie is signed like the truth. This is where the detector still matters |
+| Jamming or dropping frames, eavesdropping | **No.** It authenticates; it doesn't encrypt or guarantee delivery |
+
+Only the Python pipeline speaks version 2. The C++ monitor and the fleet workers use version 1.
+
+### C++ edge monitor and Kubernetes fleet
+
+- **`edge/`** is the base detector (L0, stream guard, L1, L2) in C++20, reading frames over UDP. Golden files generated
+  by the Python detector check that scores and alerts match; CI runs them on Linux and Windows. 30 µs per frame at p50
+  (`results/edge_bench.json`, measured before the stream guard was added). Design: [edge/SPEC.md](edge/SPEC.md).
+- **`vbw/fleet/` + `infra/k8s/`** shard 1,200 simulated vehicles over Kubernetes worker pods. 8 pods kept up with the
+  12,000 frames/s needed (`results/fleet_scale.json`). `scripts/fleet_chaos.py` kills workers mid-flight and measures
+  recovery time, missed frames, detections and false alerts. **It has only been run against a simulated cluster**, so
+  there are no chaos results yet.
 
 ---
 
@@ -183,7 +236,6 @@ uv run python scripts/make_forged_dataset.py --schema falcon9   # attacker windo
 uv run python scripts/train_l3.py --schema falcon9        # L3 -> models/l3_falcon9.onnx
 uv run python scripts/eval_detector.py --schema falcon9   # results/detector_eval.json
 uv run python scripts/run_bench.py                        # results/bench_summary.json (805 s on an M4 Pro)
-uv run pytest -q                                          # tests
 ```
 
 Arms race round 2 (PPO retrained against the hardened detector, then L3 retrained on its output):
@@ -202,31 +254,73 @@ TensorRT (needs an NVIDIA GPU; the GPU packages aren't in the default env):
 uv run --with tensorrt-cu12 --with "cuda-python>=12.6,<13" --with onnxconverter-common python scripts/trt_bench.py
 ```
 
+The bypass before/after comparison (`results/bypass_before.json` was measured on the unfixed detector and can't be
+regenerated from the current code):
+
+```bash
+uv run python scripts/eval_detector.py --schema falcon9 --l3 models/l3_falcon9_r2.onnx --out results/bypass_after.json
+uv run python scripts/bypass_report.py                    # results/bypass_eval.json
+```
+
 Splits: 31 launches, every 5th held out (6 launches). The held-out launches never train L1, L2, L3 or the
 attacker. Their first half (val) sets τ and the L3 threshold, and the second half (test) is only scored.
+
+## Tests and CI
+
+```bash
+uv run python -m pytest -q                                # Python
+pnpm --dir apps/console test                              # console (also: typecheck, build)
+pnpm --dir apps/site test                                 # site (also: typecheck, build)
+powershell -ExecutionPolicy Bypass -File edge/build.ps1 -Test    # C++ on Windows
+cmake -S edge -B edge/build -DCMAKE_BUILD_TYPE=Release && cmake --build edge/build && ctest --test-dir edge/build  # Linux
+```
+
+- A fresh clone passes without downloading anything. SMAP/MSL isn't in the repo, so those tests run on a small synthetic
+  dataset, and on the real one as well when `scripts/fetch_smap.py` has fetched it.
+- **Property-based tests** (`tests/test_properties.py`, Hypothesis) fuzz the codec, the link monitor and the detectors.
+  The main property: CRC-valid frames the detector can't score never leave it silent. The default run is small and
+  deterministic; for a long random one set `HYPOTHESIS_PROFILE=thorough`. They found one bug: a value beyond float32
+  crashed the encoder.
+- **Parity:** the Python suite checks that the committed golden files still match the Python detector, and CTest checks
+  the C++ against those files.
+- [GitHub Actions](.github/workflows/ci.yml) runs all of this on every pull request and on pushes to `main`: Python,
+  console, site, and C++ on Linux and Windows. The C++ build needs ONNX Runtime 1.31.0 in `edge/third_party/`; the
+  workflow shows the download. On Linux, one test needs `sudo sysctl -w net.core.rmem_max=4194304`.
 
 ## Repo layout
 
 ```
 vbw/
   schema.py        frames, verdicts, channel schemas (the contract every module codes against)
-  link/            CCSDS-style codec, CRC-16, L0 link monitor
+  link/            CCSDS-style codec, CRC-16, L0 link monitor, optional HMAC frames
   sources/         Falcon 9 replay, quad sim, SMAP/MSL replay, ArduPilot SITL bridge, scenario registry
   attacker/        scripted attacks, Gymnasium env, PPO attack, evaluation
-  detector/        L1 physics, L2 GRU, L3 discriminator, alerting, registry; trt.py = TensorRT FP32/FP16/INT8 backend
+  detector/        stream guard, L1 physics, L2 GRU, L3 discriminator, alerting, registry; trt.py = TensorRT FP32/FP16/INT8 backend
   pipeline/        runner with live attack/detector hot-swap, FastAPI + WebSocket server
   store/           Tiger Data / TimescaleDB writer and queries
   bench/           Telemanom-protocol benchmark on SMAP/MSL
+  fleet/           sharded fleet workers for Kubernetes, metrics, chaos-test analysis
+edge/              C++20 edge monitor, its golden parity files and its spec
 apps/console/      Next.js mission console (canvas plots, voice callouts, one-click demo, mock mode)
 apps/site/         judge-facing project site (static Next.js export; see apps/site/README.md)
-scripts/           data fetch, calibration, training, evaluation, serve, trt_bench.py, deploy_vultr.ps1
-infra/             docker-compose, Dockerfiles, cloud-init, TimescaleDB schema (hypertables + continuous aggregate)
+scripts/           data fetch, calibration, training, evaluation, serve, trt_bench.py, fleet_chaos.py, deploy_vultr.ps1
+tests/             Python tests, including the property-based ones
+.github/           CI workflow
+infra/             docker-compose, Dockerfiles, Kubernetes manifests (k8s/), cloud-init, TimescaleDB schema (hypertables + continuous aggregate)
 docs/              CONTRACT.md (interfaces), BENCH.md, TENSORRT.md, INTEGRATIONS.md, DEPLOY_VULTR.md, SITL.md, DEVPOST.md
 results/           every number quoted anywhere comes from a JSON file here
 ```
 
 ## Limitations
 
+- The detector reacts to frames. If the link goes completely silent, nothing raises an alert, and packets too mangled to
+  parse are dropped before the detector sees them.
+- After a real outage longer than 5 s the stream looks like a new timeline: the alert comes on and stays latched until
+  the run is reset. We chose that over letting an attacker clear it. Swapping detectors mid-run also drops the latch; the
+  new one is warmed on the last 200 frames only.
+- An attacker who poisons the clock or injects NaNs can't hide, but can still deny the operator a usable picture.
+- Link authentication doesn't help against a compromised sender, and has the restart gap described above.
+- The Kubernetes chaos test has never been run on a real cluster.
 - The Falcon 9 data is webcast telemetry read off the broadcast overlay. It is real, but it is low-rate and only
   loosely self-consistent, so the physics rules have to be windowed, and a few launches contain stretches where
   the altitude readout lags and then jumps. Those stretches are what set τ.
