@@ -1,11 +1,20 @@
 """Shared fixtures. SMAP/MSL isn't committed (scripts/fetch_smap.py downloads it), so tests get a synthetic stand-in."""
 
+import os
 from pathlib import Path
 
 import numpy as np
 import pytest
+from hypothesis import HealthCheck, settings
 
 from vbw.sources import registry, spacecraft
+
+# Property tests: the default profile is small and deterministic (the same examples every run). For a longer, random
+# search: HYPOTHESIS_PROFILE=thorough uv run python -m pytest tests/test_properties.py
+_quiet = dict(deadline=None, suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large])
+settings.register_profile("ci", max_examples=60, derandomize=True, database=None, **_quiet)
+settings.register_profile("thorough", max_examples=3000, **_quiet)
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
 # chan_id, dataset, labeled [start, end] ranges in file order, classes, length. Same layout and the same quirks as the
 # real labeled_anomalies.csv: ranges out of order (P-1), a duplicated row (P-2), and a channel with no row (T-10).

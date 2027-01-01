@@ -20,8 +20,10 @@ dependencies = [
   "scikit-learn>=1.5",
 ]
 
+# hypothesis: 6.155.7 is the last pure-Python release; later ones ship a compiled module that Windows Application Control
+# (Smart App Control) blocks on the dev machine.
 [dependency-groups]
-dev = ["pytest>=8.2", "pytest-asyncio>=0.23"]
+dev = ["hypothesis>=6.100,<6.156", "pytest>=8.2", "pytest-asyncio>=0.23"]
 
 # On Linux (the server Docker image, Vultr) take CPU-only torch wheels: PyPI's linux torch bundles CUDA and made the
 # image ~6 GB. Inference is ONNX Runtime on CPU and SB3 policies run on CPU, so nothing needs CUDA at runtime.

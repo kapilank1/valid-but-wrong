@@ -19,6 +19,8 @@ from __future__ import annotations
 import math
 import struct
 
+import numpy as np
+
 from vbw.schema import SCHEMAS, Frame, L0Result
 
 SYNC = 0x1ACFFC1D
@@ -44,13 +46,23 @@ def vehicle_hash(vehicle_id: str) -> int:
     return crc16_ccitt(vehicle_id.encode())
 
 
+def _pack_values(values: list[float]) -> bytes:
+    """Big-endian float32s. Values beyond float32's range become ±inf, as IEEE narrowing (and the C++ encoder) does;
+    struct raises OverflowError instead, which let one absurd value crash the sender."""
+    try:
+        return struct.pack(f">{len(values)}f", *values)
+    except OverflowError:
+        with np.errstate(over="ignore"):
+            return np.array(values, dtype=np.float64).astype(">f4").tobytes()
+
+
 def encode(frame: Frame) -> bytes:
     schema = SCHEMAS[frame.schema_id]
     values = [float(frame.channels[c]) for c in schema.channels]
     body = _HEADER.pack(
         SYNC, VERSION, frame.schema_id, vehicle_hash(frame.vehicle_id),
         frame.seq & 0xFFFF, frame.t, len(values),
-    ) + struct.pack(f">{len(values)}f", *values)
+    ) + _pack_values(values)
     return body + struct.pack(">H", crc16_ccitt(body))
 
 

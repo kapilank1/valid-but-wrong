@@ -57,3 +57,10 @@ def test_seq_wraps():
 def test_truncated_packet_raises():
     with pytest.raises(DecodeError):
         decode(encode(make_frame())[:10], "f9-test")
+
+
+def test_values_beyond_float32_go_out_as_infinity():
+    """Found by fuzzing: struct raised OverflowError, so one absurd forged value crashed the sender."""
+    frame = Frame("v", 3, 0, 0.0, {"value": -1e39})
+    out, l0 = decode(encode(frame), "v")
+    assert l0.ok and out.channels["value"] == float("-inf")
