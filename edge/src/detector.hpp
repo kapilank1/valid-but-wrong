@@ -13,6 +13,7 @@
 
 #include "alerting.hpp"
 #include "frame.hpp"
+#include "guard.hpp"
 #include "l1.hpp"
 #include "l2.hpp"
 
@@ -23,7 +24,7 @@ struct Config;
 struct Verdict {
   double t = 0;
   uint16_t seq = 0;
-  bool accepted = false;                 // frame entered the physics history (BaseDetector.last_accepted)
+  bool accepted = false;                 // frame entered the physics history (last_accepted, Verdict.scored)
   L0 l0;
   std::vector<double> l1_ratios, l2_z;   // rule order / channel order; zeros when the frame was not accepted
   double l1_score = 0, l2_score = 0, score = 0;
@@ -55,7 +56,7 @@ class BaseDetector {
   const L1Result& last_l1() const { return last_l1_; }     // ratios empty until the first accepted frame
   const std::vector<double>& last_z() const { return last_z_; }
   const std::vector<double>& ewma() const { return ewma_; }
-  bool alert_active() const { return alert_.active(); }
+  bool alert_active() const { return alert_.active() || guard_.alerting(); }
 
  private:
   Verdict score_frame(const Frame& f, const L0& l0);                 // Python _score
@@ -67,11 +68,10 @@ class BaseDetector {
   std::unique_ptr<L2Model> l2_;
   AlertConfig alert_cfg_;
   AlertState alert_;
+  StreamGuard guard_;
 
   // state (reset())
   std::vector<double> ewma_;
-  bool has_last_t_ = false;
-  double last_t_ = 0;
   std::string reason_;
   L1Result last_l1_;
   std::vector<double> last_z_;

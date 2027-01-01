@@ -704,6 +704,9 @@ void L1Checker::update(const std::vector<double>& x, double t, L1Result& out) {
           // Violation.value = round(value, 4); sorted by -abs(v.value) / v.threshold (stable)
           cands_.push_back({static_cast<int>(i), (-std::fabs(l1::py_round(value, 4))) / rule.threshold, value});
         }
+      } else {   // finite telemetry overflowed the residual: maximally suspicious, not "nothing to report"
+        ratio = std::numeric_limits<double>::infinity();
+        cands_.push_back({static_cast<int>(i), -ratio, ratio});
       }
     }
     out.ratios[i] = ratio;
@@ -713,6 +716,10 @@ void L1Checker::update(const std::vector<double>& x, double t, L1Result& out) {
   std::stable_sort(cands_.begin(), cands_.end(), [](const Cand& a, const Cand& b) { return a.key < b.key; });
   for (const auto& c : cands_) out.violated.push_back(c.rule);
   const Cand& worst = cands_.front();
+  if (!std::isfinite(worst.value)) {
+    out.message = "Values are beyond any physical range (" + rules_[static_cast<size_t>(worst.rule)].name + " overflowed)";
+    return;
+  }
   L1Window w{};
   window_for(static_cast<size_t>(worst.rule), w);
   out.message = rules_[static_cast<size_t>(worst.rule)].message(worst.value, rules_[static_cast<size_t>(worst.rule)].threshold, w);

@@ -29,6 +29,7 @@
 #include "config.hpp"
 #include "detector.hpp"
 #include "frame.hpp"
+#include "guard.hpp"
 
 namespace fs = std::filesystem;
 using namespace vbw;
@@ -136,6 +137,36 @@ void unit_tests() {
     auto out = alert_series({0.5, 0.5, 0.5, 0.5, 0.5}, cfg_kw());
     CHECK(std::none_of(out.begin(), out.end(), [](bool b) { return b; }));
   }
+  // a ratio that overflows or can't be computed is maximally suspicious, never NaN
+  CHECK(soft_ratio(1e200) == 1.0 && soft_ratio(INFINITY) == 1.0 && soft_ratio(std::nan("")) == 1.0);
+
+  // StreamGuard (the golden files cover it end to end)
+  {
+    const double nan = std::nan("");
+    StreamGuard g({"a", "b"}, GuardConfig{});
+    CHECK(g.admit(0.0, {1, 2}, L0{}).empty());
+    CHECK(g.admit(1e9, {1, 2}, L0{}) == "implausible timestamp jump");   // one bad clock value costs one frame
+    CHECK(g.admit(0.1, {1, 2}, L0{}).empty());
+    CHECK(g.admit(nan, {1, 2}, L0{}) == "non-finite timestamp");
+    for (int i = 0; i < 20; ++i) CHECK(g.admit(0.2 + i * 0.1, {1, 2}, L0{}).empty());
+    CHECK(!g.alerting());
+    for (int i = 0; i < 9; ++i) CHECK(g.admit(3.0 + i * 0.1, {1, nan}, L0{}) == "non-finite value in b");
+    CHECK(!g.alerting());
+    g.admit(4.0, {nan, nan}, L0{});
+    CHECK(g.alerting());
+    CHECK(g.explanation() == "Telemetry cannot be verified: most recent frames could not be scored "
+                             "(non-finite value in a, b)");
+    g.reset();
+    CHECK(!g.alerting() && g.explanation().empty());
+    g.admit(0.0, {1, 2}, L0{});
+    int resyncs = 0;
+    for (int i = 0; i < 300; ++i) {
+      g.admit(1e6 + i * 0.1, {1, 2}, L0{});
+      resyncs += g.resynced();
+    }
+    CHECK(resyncs == 1 && g.alerting());   // scoring resumed, but the switch stays flagged
+  }
+
   // l2 explanation text and Python-style rounding (3.25 -> "3.2", half to even on the exact binary value)
   {
     const std::vector<std::string> ch{"speed", "altitude", "vz"};

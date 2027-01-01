@@ -1,11 +1,14 @@
 #include "alerting.hpp"
 
+#include <cmath>
+
 #include "config.hpp"
 
 namespace vbw {
 
 double soft_ratio(double r) {
   const double r2 = r * r;
+  if (!std::isfinite(r2)) return 1.0;   // overflowed or incomputable: maximally suspicious, never NaN (silence)
   return r2 / (1.0 + r2);
 }
 

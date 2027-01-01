@@ -32,6 +32,7 @@ uint16_t vehicle_hash(const std::string& vehicle_id);
 struct L0 {
   bool sync_ok = true, crc_ok = true, seq_ok = true, time_ok = true;
   bool ok() const { return sync_ok && crc_ok && seq_ok && time_ok; }
+  bool usable() const { return sync_ok && crc_ok; }   // contents arrived as sent (L0Result.usable)
 };
 
 struct Frame {
@@ -53,14 +54,15 @@ void encode_into(const Frame& f, std::vector<uint8_t>& out);
 
 // Ground-side stateful L0 checks, exactly like codec.LinkMonitor: seq must be last+1 (mod 65536) and t must be
 // strictly greater than the previous frame's t. The previous seq/t are updated on every received frame, including
-// frames that failed a check (so one dropped frame flags one seq jump, not every following frame).
+// frames that failed a check (so one dropped frame flags one seq jump, not every following frame), except that a
+// non-finite t fails time_ok and is not remembered.
 class LinkMonitor {
  public:
   void reset();
   L0 receive(const Frame& f, L0 l0);
 
  private:
-  bool has_last_ = false;
+  bool has_last_ = false, has_last_t_ = false;
   uint16_t last_seq_ = 0;
   double last_t_ = 0;
 };

@@ -44,6 +44,7 @@ ATTACK_START = 190.0
 # n 18, values 19 + 4*i, crc last 2.
 OFF_SEQ, OFF_T, OFF_VALUES = 8, 10, 19
 FAULT_FRAMES = 420
+GUARD_START, GUARD_FRAMES = 20.0, 450      # stream-guard sets: attack time (s) and length
 
 
 def recrc(packet: bytearray) -> bytes:
@@ -107,6 +108,12 @@ def link_fault_packets(packets: list[bytes], t: list[float]) -> tuple[list[bytes
     return out, notes
 
 
+def rewrite_time(packet: bytes, t: float) -> bytes:
+    p = bytearray(packet)
+    struct.pack_into(">d", p, OFF_T, t)
+    return recrc(p)
+
+
 def columns(schema: ChannelSchema) -> list[str]:
     rules = [r.name for r in RULES_BY_SCHEMA[schema.name]]
     return (["t", "seq", *schema.channels, "l0_ok", "accepted", *(f"l1r.{r}" for r in rules), "l1_score",
@@ -164,6 +171,15 @@ def build_set(name: str) -> tuple[udp_replay.Vehicle, list[bytes], list[tuple[in
         v = udp_replay.build_vehicle(SCENARIO, SEED, max_frames=FAULT_FRAMES)
         packets, notes = link_fault_packets(v.packets, v.t)
         return v, packets, notes
+    elif name in ("nan_mask", "time_jump"):
+        v = udp_replay.build_vehicle(SCENARIO, SEED, attack=name, attack_start=GUARD_START, max_frames=GUARD_FRAMES)
+    elif name == "timeline_switch":
+        v = udp_replay.build_vehicle(SCENARIO, SEED, max_frames=GUARD_FRAMES)
+        return v, [p if t < GUARD_START else rewrite_time(p, t + 1e6) for p, t in zip(v.packets, v.t)], []
+    elif name == "overflow":
+        v = udp_replay.build_vehicle(SCENARIO, SEED, max_frames=GUARD_FRAMES)
+        alt = FALCON9.index("altitude")
+        return v, [p if t < GUARD_START else set_value(p, alt, 3e38) for p, t in zip(v.packets, v.t)], []
     else:
         raise KeyError(name)
     return v, v.packets, []
@@ -174,6 +190,13 @@ SETS: dict[str, str] = {
     "ses9_bias": f"{SCENARIO}, seed {SEED}, bias on altitude, intensity 1.0 (+3000 m) from T+{ATTACK_START:g} s.",
     "ses9_ppo": (f"{SCENARIO}, seed {SEED}, PPO round-1 policy (models/ppo_falcon9.zip, base shadow detector, torch "
                  f"1 thread) from T+{ATTACK_START:g} s."),
+    "nan_mask": (f"first {GUARD_FRAMES} frames, bias on altitude plus NaN accel from T+{GUARD_START:g} s "
+                 "(every frame unscorable)."),
+    "time_jump": (f"first {GUARD_FRAMES} frames, bias on altitude from T+{GUARD_START:g} s, first forged frame stamped "
+                  "t = 1e9."),
+    "timeline_switch": (f"first {GUARD_FRAMES} frames, every t from T+{GUARD_START:g} s shifted by 1e6 s: unscorable, "
+                        "then a resync with the alert latched."),
+    "overflow": f"first {GUARD_FRAMES} frames, altitude = 3e38 (finite, but overflows L2) from T+{GUARD_START:g} s.",
     "link_faults": f"first {FAULT_FRAMES} frames of {SCENARIO} seed {SEED}, clean, with injected link faults (below).",
 }
 
@@ -214,10 +237,11 @@ def write_readme(summary: dict[str, dict], notes: list[tuple[int, str]], header:
         "- `t`, `seq`, channel values: the decoded frame (values are float32 on the wire, printed as the double the",
         "  detector works in).",
         "- `l0_ok`: all four L0 checks passed; `sync_ok`, `crc_ok`, `seq_ok`, `time_ok`: the individual checks",
-        "  (`LinkMonitor` updates its last seq / t on every decodable packet, including ones that fail).",
-        "- `accepted`: `BaseDetector.last_accepted`, i.e. the frame entered the detector's history (sync and CRC ok,",
-        "  all values finite, t > last accepted t). For a rejected frame every `l1r.*`, `l2z.*` and score is 0, and",
-        "  `alert` is still the alert state machine fed a score of 0.",
+        "  (`LinkMonitor` updates its last seq / t on every decodable packet, including ones that fail; not a non-finite t).",
+        "- `accepted`: `BaseDetector.last_accepted`, i.e. the frame entered the detector's history (StreamGuard could",
+        "  score it: sync and CRC ok, values and t finite, t a plausible step forward). For a rejected frame every",
+        "  `l1r.*`, `l2z.*` and score is 0, the score-based alert state is left alone, and `alert` also covers the",
+        "  guard's own unscorable-stream alert.",
         "- `l1r.<rule>`: signed residual / threshold of the newest frame (`L1Result.ratios`), 0 while not evaluable.",
         "- `l2z.<channel>`: `BaseDetector.last_z` (0 while the history is shorter than `l2.window + 2`).",
         "- `l1_score`, `l2_score`, `score`, `alert`: the `Verdict` fields.",

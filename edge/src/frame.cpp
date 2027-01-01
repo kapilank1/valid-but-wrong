@@ -159,18 +159,21 @@ std::vector<uint8_t> encode(const Frame& f) {
 }
 
 void LinkMonitor::reset() {
-  has_last_ = false;
+  has_last_ = has_last_t_ = false;
   last_seq_ = 0;
   last_t_ = 0;
 }
 
 L0 LinkMonitor::receive(const Frame& f, L0 l0) {
-  if (has_last_) {
-    if (f.seq != static_cast<uint16_t>(last_seq_ + 1)) l0.seq_ok = false;
-    if (f.t <= last_t_) l0.time_ok = false;   // NaN compares false, exactly as in Python
-  }
+  if (has_last_ && f.seq != static_cast<uint16_t>(last_seq_ + 1)) l0.seq_ok = false;
   has_last_ = true;
   last_seq_ = f.seq;
+  if (!std::isfinite(f.t)) {
+    l0.time_ok = false;   // and not a time the next frame can be compared with
+    return l0;
+  }
+  if (has_last_t_ && f.t <= last_t_) l0.time_ok = false;
+  has_last_t_ = true;
   last_t_ = f.t;
   return l0;
 }

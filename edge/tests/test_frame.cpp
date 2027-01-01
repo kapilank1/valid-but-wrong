@@ -247,9 +247,11 @@ static void test_link_monitor() {
   in.crc_ok = false;
   r = m.receive(mk(11, 2.0), in);
   CHECK(!r.crc_ok && r.seq_ok && r.time_ok && r.sync_ok);
-  // NaN t compares false: never flagged, and the frame after it is not flagged either.
-  CHECK(m.receive(mk(12, std::numeric_limits<double>::quiet_NaN()), L0{}).time_ok);
-  CHECK(m.receive(mk(13, 0.5), L0{}).time_ok);
+  // A non-finite t is flagged and not remembered: the next frame is compared with the last finite t (2.0).
+  CHECK(!m.receive(mk(12, std::numeric_limits<double>::quiet_NaN()), L0{}).time_ok);
+  CHECK(!m.receive(mk(13, std::numeric_limits<double>::infinity()), L0{}).time_ok);
+  CHECK(!m.receive(mk(14, 0.5), L0{}).time_ok);
+  CHECK(m.receive(mk(15, 0.6), L0{}).ok());
   // reset() forgets history.
   m.reset();
   CHECK(m.receive(mk(100, 0.0), L0{}).ok());
