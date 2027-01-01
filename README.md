@@ -1,5 +1,7 @@
 # Valid-But-Wrong
 
+[![CI](https://github.com/kapilank1/valid-but-wrong/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kapilank1/valid-but-wrong/actions/workflows/ci.yml)
+
 **A CRC tells you the bits arrived intact. It doesn't tell you they're true.**
 
 A man-in-the-middle on a telemetry link rewrites the values in each frame and recomputes a valid CRC, so every
