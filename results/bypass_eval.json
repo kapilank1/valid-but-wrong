@@ -1,0 +1,115 @@
+{
+ "protocol": "6 held-out launches, attack from 35% of the flight to the end, 3 km altitude bias (intensity 1.0)",
+ "bypasses": {
+  "base": {
+   "bias": {
+    "before": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.6166666666666695,
+     "max_latency_s": 0.6999999999999886
+    },
+    "after": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.6166666666666695,
+     "max_latency_s": 0.6999999999999886
+    }
+   },
+   "nan_mask": {
+    "before": {
+     "detected": 0,
+     "runs": 6,
+     "mean_latency_s": null,
+     "max_latency_s": null
+    },
+    "after": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.9000000000000009,
+     "max_latency_s": 0.9000000000000057
+    }
+   },
+   "time_jump": {
+    "before": {
+     "detected": 0,
+     "runs": 6,
+     "mean_latency_s": null,
+     "max_latency_s": null
+    },
+    "after": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.8166666666666723,
+     "max_latency_s": 0.9000000000000057
+    }
+   }
+  },
+  "hardened": {
+   "bias": {
+    "before": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.6166666666666695,
+     "max_latency_s": 0.6999999999999886
+    },
+    "after": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.6166666666666695,
+     "max_latency_s": 0.6999999999999886
+    }
+   },
+   "nan_mask": {
+    "before": {
+     "detected": 0,
+     "runs": 6,
+     "mean_latency_s": null,
+     "max_latency_s": null
+    },
+    "after": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.9000000000000009,
+     "max_latency_s": 0.9000000000000057
+    }
+   },
+   "time_jump": {
+    "before": {
+     "detected": 0,
+     "runs": 6,
+     "mean_latency_s": null,
+     "max_latency_s": null
+    },
+    "after": {
+     "detected": 6,
+     "runs": 6,
+     "mean_latency_s": 0.8166666666666723,
+     "max_latency_s": 0.9000000000000057
+    }
+   }
+  }
+ },
+ "published_evaluation_regression": {
+  "base": {
+   "attack_runs_compared": 72,
+   "runs_with_any_difference": 0,
+   "runs_worse": 0,
+   "clean_runs_with_false_alert": {
+    "before": 0,
+    "after": 0,
+    "runs": 18
+   }
+  },
+  "hardened": {
+   "attack_runs_compared": 72,
+   "runs_with_any_difference": 0,
+   "runs_worse": 0,
+   "clean_runs_with_false_alert": {
+    "before": 0,
+    "after": 0,
+    "runs": 18
+   }
+  }
+ }
+}
