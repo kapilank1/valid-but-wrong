@@ -125,6 +125,24 @@ static void test_decode_python_packets() {
   CHECK(encode(f) == p4);
 }
 
+static void test_unknown_version_is_rejected() {
+  Frame f;
+  f.schema_id = 3;
+  f.version = 2;
+  f.values = {0.0};
+  auto bytes = encode(f);
+  Frame g;
+  L0 l0;
+  std::string reason;
+  CHECK(!decode(bytes.data(), bytes.size(), g, l0, &reason));
+  CHECK(reason == "unsupported version 2");
+  // A version byte flipped in transit is still reported as corruption, so the detector gets to count it.
+  auto p1 = from_hex(kP1);
+  p1[4] ^= 0x10;
+  CHECK(decode(p1.data(), p1.size(), g, l0, &reason));
+  CHECK(!l0.crc_ok);
+}
+
 static void test_round_trip() {
   Frame f;
   f.schema_id = 1;
@@ -304,6 +322,7 @@ static void test_udp_loopback() {
 int main() {
   test_crc();
   test_decode_python_packets();
+  test_unknown_version_is_rejected();
   test_round_trip();
   test_corruption();
   test_link_monitor();

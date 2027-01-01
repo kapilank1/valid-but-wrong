@@ -69,6 +69,7 @@ class RunnerConfig:
     max_lag_s: float = 0.5            # further behind schedule than this -> re-anchor instead of bursting
     max_sleep_s: float = 2.0          # data gaps longer than this (wall time) are shortened
     stop_timeout_s: float = 2.0
+    link_key: bytes | None = field(default=None, repr=False)   # authenticate frames with it; None = plain v1 frames
 
 
 def pace_delay(t: float, anchor_t: float, anchor_wall: float, speed: float, now: float) -> float:
@@ -245,7 +246,8 @@ class Runner:
         source: Source = self.registries.make_source(scenario, seed=self.seed)
         attack = self._make_attack(attack_name, source.schema, params)
         detector = self.registries.make_detector(detector_name, source.schema)
-        return Session(source, attack, detector, warm_frames=self.config.warm_frames)
+        return Session(source, attack, detector, warm_frames=self.config.warm_frames,
+                       link_key=self.config.link_key)
 
     def _make_attack(self, name: str, schema: ChannelSchema, params: dict[str, Any]) -> Attack:
         entry = _find(self._catalog.get("attacks", []), "name", name)

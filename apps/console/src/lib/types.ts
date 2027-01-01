@@ -73,6 +73,8 @@ export interface L0Result {
   seq_ok: boolean;
   time_ok: boolean;
   reasons: string[];
+  vehicle_ok?: boolean; // the frame names the vehicle this link belongs to (absent from older servers)
+  auth_ok?: boolean | null; // HMAC check; null when link authentication is off
   ok: boolean; // added by Verdict.to_dict()
 }
 

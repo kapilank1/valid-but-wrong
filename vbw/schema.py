@@ -100,15 +100,17 @@ class L0Result:
     seq_ok: bool = True
     time_ok: bool = True
     reasons: list[str] = field(default_factory=list)
+    vehicle_ok: bool = True          # the header's vehicle hash matches the vehicle this link belongs to
+    auth_ok: bool | None = None      # None: authentication is off, nothing was checked
 
     @property
     def ok(self) -> bool:
-        return self.sync_ok and self.crc_ok and self.seq_ok and self.time_ok
+        return self.usable and self.seq_ok and self.time_ok
 
     @property
     def usable(self) -> bool:
-        """The frame's contents arrived as sent. Sequence and clock anomalies don't make the contents unreadable."""
-        return self.sync_ok and self.crc_ok
+        """The contents arrived as sent, from the right vehicle. Sequence and clock anomalies don't make the contents unreadable."""
+        return self.sync_ok and self.crc_ok and self.vehicle_ok and self.auth_ok is not False
 
 
 @dataclass

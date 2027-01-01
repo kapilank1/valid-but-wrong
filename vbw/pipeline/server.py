@@ -26,6 +26,7 @@ from pydantic import BaseModel
 from starlette.websockets import WebSocketState
 
 from vbw.pipeline import messages
+from vbw.link.codec import link_key_from_env
 from vbw.pipeline.hub import Hub
 from vbw.pipeline.jsonsafe import dumps
 from vbw.pipeline.registries import Registries, default_registries
@@ -97,10 +98,12 @@ def create_app(
     registries: Registries | None = None,
     store: Store | None = None,
     bench_path: Path | None = None,
-    runner_config: RunnerConfig = RunnerConfig(),
+    runner_config: RunnerConfig | None = None,
     hub: Hub | None = None,
 ) -> FastAPI:
-    """Build the app. Defaults: real registries (imported lazily), store from DATABASE_URL, results/ bench."""
+    """Build the app. Defaults: real registries (imported lazily), store from DATABASE_URL, results/ bench, and
+    authenticated frames if VBW_LINK_KEY is set."""
+    config = runner_config or RunnerConfig(link_key=link_key_from_env())
     bench_file = bench_path or Path(os.environ.get("VBW_BENCH_PATH", DEFAULT_BENCH_PATH))
 
     @asynccontextmanager
@@ -113,9 +116,10 @@ def create_app(
             app.state.store = store
         app.state.hub = hub or Hub()
         app.state.runner = Runner(registries or default_registries(), app.state.hub.publish,
-                                  app.state.store, runner_config)
+                                  app.state.store, config)
         await app.state.store.start()
-        log.info("pipeline up (store: %s)", type(app.state.store).__name__)
+        log.info("pipeline up (store: %s, link authentication: %s)", type(app.state.store).__name__,
+                 "on" if config.link_key else "off")
         preload = asyncio.create_task(_preload_policies()) if registries is None else None
         try:
             yield

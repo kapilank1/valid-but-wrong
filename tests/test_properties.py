@@ -20,7 +20,7 @@ from vbw.detector.base import BaseDetector
 from vbw.detector.guard import UNSCORABLE_K, UNSCORABLE_N, StreamGuard
 from vbw.detector.physics import FALCON9_RULES, L1Config
 from vbw.detector.registry import make_detector
-from vbw.link.codec import DecodeError, LinkMonitor, crc16_ccitt, decode, encode
+from vbw.link.codec import DecodeError, FrameSigner, LinkMonitor, crc16_ccitt, decode, encode, rewrite
 from vbw.schema import FALCON9, QUAD, SCHEMAS, SPACECRAFT, Frame, L0Result
 
 any_float = st.floats(allow_nan=True, allow_infinity=True)
@@ -97,10 +97,22 @@ def test_any_error_burst_up_to_16_bits_is_detected(frame, data):
 def test_a_recomputed_crc_hides_any_change_to_the_values(frame, data):
     """The premise of the project: the CRC says nothing about truth."""
     packet = bytearray(encode(frame))
+    assert rewrite(encode(frame), frame) == encode(frame)
     i = data.draw(st.integers(19, len(packet) - 3))
     packet[i] ^= data.draw(st.integers(1, 255))
     packet[-2:] = struct.pack(">H", crc16_ccitt(bytes(packet[:-2])))
     assert decode(bytes(packet), frame.vehicle_id)[1].ok
+
+
+@given(frames(), st.binary(min_size=16, max_size=64), st.integers(0, 2**63), st.data())
+def test_an_authenticated_frame_cannot_be_changed_without_the_key(frame, key, counter, data):
+    packet = bytearray(FrameSigner(key, counter).encode(frame))
+    assert decode(bytes(packet), frame.vehicle_id, key)[1].ok
+    i = data.draw(st.integers(6, len(packet) - 3).filter(lambda i: i != 18))      # 4, 5, 18: changes the layout
+    packet[i] ^= data.draw(st.integers(1, 255))
+    packet[-2:] = struct.pack(">H", crc16_ccitt(bytes(packet[:-2])))
+    _, l0 = decode(bytes(packet), frame.vehicle_id, key)
+    assert l0.crc_ok and l0.auth_ok is False and not l0.usable
 
 
 # --------------------------------------------------------------------------- link monitor
