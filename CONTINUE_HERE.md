@@ -1,5 +1,20 @@
 # CONTINUE HERE: Valid-But-Wrong build state (updated 2027-01-01)
 
+> **PAUSED (2027-01-01 15:30 PST): arms race round 3, until the laptop is on AC power.** The user will say when.
+> PPO r3 training was stopped on purpose after the 1.4M-step checkpoint (of 1.5M). No r3 result exists yet; hardened r2
+> is still the shipped detector. The checkpoint is only on the Windows laptop, in gitignored
+> `data/cache/ppo_checkpoints/`: don't clear that folder. To resume, on branch `harden-and-test`:
+> 1. `uv run python scripts/train_ppo.py --schema falcon9 --detector hardened --timesteps 1500000 --n-envs 10
+>    --episode-len 1500 --out models/ppo_falcon9_r3.zip --metrics-out results/ppo_falcon9_r3_metrics.json
+>    --resume data/cache/ppo_checkpoints/ppo_falcon9_r3_1400000_steps.zip`. A resumed run restarts its episodes, so it
+>    isn't bit-identical to an uninterrupted one; say so with the results.
+> 2. `uv run python scripts/make_forged_dataset.py --schema falcon9 --ppo-only ppo_r3`
+> 3. `uv run python scripts/train_l3.py --schema falcon9 --out models/l3_falcon9_r3.onnx` (always pass `--out`: without it
+>    the shipped model is overwritten)
+> 4. The three evaluations listed at the top of `scripts/arms_race_round3.py`, then that script. It applies the ship
+>    rule, which was committed before training (`205e7e0`). Don't change the rule.
+> 5. Report the result even if negative, update the docs and the pull request, then stop.
+>
 > **Latest (2027-01-01): hardening, on branch `harden-and-test`, pull request into `main`.** This block is newer than
 > everything below it.
 > - **Two total bypasses fixed** (NaN in a channel; one frame at t=1e9): 0/6 → 6/6 within 0.9 s, both detectors, Python
@@ -9,8 +24,7 @@
 >   off by default; `docs/CONTRACT.md`), **chaos test** (`scripts/fleet_chaos.py`).
 > - **Not run:** the chaos test on a real cluster (no Docker or kubectl on the Windows machine; run it on the Mac after
 >   `kubectl apply -k infra/k8s`), and the edge benchmark with the new guard.
-> - **Next, needs the user's go-ahead:** arms race round 3 (PPO vs hardened r2, then L3 r3; ship only if it beats r2
->   with no new false alerts).
+> - **In progress:** arms race round 3, see above.
 > - **Windows machine:** Application Control blocks `pytest.exe`, locally built C++ executables and the compiled part of
 >   Hypothesis ≥ 6.156. Use `uv run python -m pytest`, let CI run the C++ tests, and keep the Hypothesis pin.
 > - Tests: Python 429 passed, 1 skipped; console 78; site 8.
