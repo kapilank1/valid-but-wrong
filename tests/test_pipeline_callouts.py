@@ -18,6 +18,13 @@ def test_learned_layer_is_spoken_when_it_scored_higher_like_the_written_explanat
     assert finding(_verdict(0.4, 0.9), "falcon9") == "Altitude departing from predicted track."
 
 
+def test_unscorable_frames_are_announced_as_such():
+    v = Verdict("f9", 1, 10.0, L0Result(), alert=True, scored=False)
+    assert spoken_line(v, "falcon9") == "Flight, Guidance. Telemetry cannot be verified. Possible spoofed telemetry."
+    v.l0 = L0Result(crc_ok=False)
+    assert spoken_line(v, "falcon9") == "Flight, Guidance. Link integrity failure."
+
+
 def test_spoken_line_has_station_finding_and_confidence():
     line = spoken_line(_verdict(0.9, 0.3), "falcon9")
     assert line.startswith("Flight, Guidance. Dynamic pressure disagrees with altitude.")

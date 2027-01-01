@@ -16,6 +16,7 @@ The CRC proves the bytes weren't corrupted in transit. It says nothing about whe
 
 from __future__ import annotations
 
+import math
 import struct
 
 from vbw.schema import SCHEMAS, Frame, L0Result
@@ -97,8 +98,13 @@ class LinkMonitor:
         if self._last_seq is not None and frame.seq != (self._last_seq + 1) & 0xFFFF:
             l0.seq_ok = False
             l0.reasons.append(f"seq jump {self._last_seq}->{frame.seq}")
+        self._last_seq = frame.seq
+        if not math.isfinite(frame.t):
+            l0.time_ok = False
+            l0.reasons.append(f"time not finite ({frame.t})")
+            return frame, l0                # not a time the next frame can be compared with
         if self._last_t is not None and frame.t <= self._last_t:
             l0.time_ok = False
             l0.reasons.append(f"time not monotonic {self._last_t:.3f}->{frame.t:.3f}")
-        self._last_seq, self._last_t = frame.seq, frame.t
+        self._last_t = frame.t
         return frame, l0

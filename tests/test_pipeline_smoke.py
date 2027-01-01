@@ -3,11 +3,13 @@
 import asyncio
 import importlib
 import itertools
+import json
 from dataclasses import dataclass
 
 import pytest
 
 from vbw.pipeline.fakes import DeadReckoningDetector
+from vbw.pipeline.jsonsafe import dumps
 from vbw.pipeline.registries import Registries
 from vbw.pipeline.runner import Runner, RunnerConfig
 from vbw.schema import ChannelSchema, Source
@@ -60,12 +62,12 @@ def _registries(sources, attacks, make_detector, list_detectors) -> Registries:
     )
 
 
-def _play(registries: Registries, scenario: str, detector: str) -> tuple[Runner, Recorder]:
+def _play(registries: Registries, scenario: str, detector: str, attack: str = "bias") -> tuple[Runner, Recorder]:
     rec = Recorder()
 
     async def main():
         runner = Runner(registries, rec, config=RunnerConfig(speed_max=1e6), seed=0)
-        await runner.control("start", scenario=scenario, attack="bias", detector=detector,
+        await runner.control("start", scenario=scenario, attack=attack, detector=detector,
                              attack_params={"start_t": ATTACK_START_T}, speed=1e6)
         await runner.wait_stopped(timeout=60)
         return runner
@@ -104,3 +106,18 @@ def test_full_real_stack_hero_launch_with_bias():
     runner, rec = _play(registries, _hero(sources), "base")
     _assert_valid_but_wrong(runner, rec)
     assert all(t["verdict"]["detector"] == "base" for t in rec.of("tick"))
+
+
+@pytest.mark.parametrize("detector", ["base", "hardened"])
+@pytest.mark.parametrize("attack", ["nan_mask", "time_jump"])
+def test_detector_bypass_attacks_alert_through_the_full_stack(attack, detector):
+    sources, attacks = _import("vbw.sources.registry"), _import("vbw.attacker.registry")
+    detectors = _import("vbw.detector.registry")
+    registries = _registries(sources, attacks, detectors.make_detector, detectors.list_detectors)
+    runner, rec = _play(registries, _hero(sources), detector, attack)
+    assert runner.status.finished and runner.status.errors == 0 and runner.status.frames == N_FRAMES
+    first = next(t for t in rec.of("tick") if t["verdict"]["alert"])
+    assert ATTACK_START_T <= first["truth"]["t"] <= ATTACK_START_T + 2.0
+    assert rec.of("alert")[0]["spoken"].startswith("Flight, Guidance.")
+    for message in rec:
+        json.loads(dumps(message), parse_constant=lambda token: pytest.fail(f"{token} on the wire"))

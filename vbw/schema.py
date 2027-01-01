@@ -105,6 +105,11 @@ class L0Result:
     def ok(self) -> bool:
         return self.sync_ok and self.crc_ok and self.seq_ok and self.time_ok
 
+    @property
+    def usable(self) -> bool:
+        """The frame's contents arrived as sent. Sequence and clock anomalies don't make the contents unreadable."""
+        return self.sync_ok and self.crc_ok
+
 
 @dataclass
 class Violation:
@@ -132,6 +137,7 @@ class Verdict:
     alert: bool = False
     explanation: str = ""
     detector: str = "base"                       # "base" | "hardened"
+    scored: bool = True                          # False: the detector couldn't judge this frame, so score 0 says nothing
 
     def to_dict(self) -> dict:
         d = asdict(self)
