@@ -34,6 +34,12 @@ _META: dict[str, tuple[str, str, list[str], dict[str, Any]]] = {
                ["falcon9", "quad", "spacecraft"], {}),
     "coordinated": ("Coordinated", "Kinematically self-consistent fake trajectory that beats naive "
                     "per-channel physics rules.", ["falcon9", "quad"], {"channels": []}),
+    "nan_mask": ("NaN mask", "Bias plus NaN in one unrelated channel, so a detector that skips unscorable frames "
+                 "goes blind. Every L0 check passes.", ["falcon9", "quad"],
+                 {"channels": [], "offset": None, "mask_channel": ""}),
+    "time_jump": ("Clock poison", "Bias plus a single frame stamped far in the future, so every later frame looks "
+                  "out of order. L0 flags one frame.", ["falcon9", "quad"],
+                  {"channels": [], "offset": None, "jump_t": 1e9}),
     "ppo": ("PPO (learned)", "RL policy trained to maximise operator-picture error while staying under "
             "the detector's alert threshold.", ["falcon9", "quad"], {}),
     "ppo_r2": ("PPO round 2", "Arms race round 2: a PPO policy retrained against the hardened detector "

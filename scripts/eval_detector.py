@@ -32,7 +32,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 DETECTORS = ("base", "hardened")
-ATTACKS = ("bias", "drift", "replay", "freeze", "coordinated", "ppo", "ppo_r2")
+ATTACKS = ("bias", "drift", "replay", "freeze", "coordinated", "nan_mask", "time_jump", "ppo", "ppo_r2")
 LEARNED = {"ppo": "", "ppo_r2": "_r2"}   # learned attack -> model suffix; they ignore intensity, so run once
 INTENSITIES = (0.4, 1.0)
 CLEAN_SEEDS = (0, 1, 2)

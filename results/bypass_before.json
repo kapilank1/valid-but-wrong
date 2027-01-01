@@ -1,0 +1,676 @@
+{
+ "created": "2027-01-01T21:59:17+00:00",
+ "schema": "falcon9",
+ "split": "holdout (val launches set tau and the L3 threshold; test launches are scored only)",
+ "test_launches": [
+  "falcon9:iridium-next-5",
+  "falcon9:jcsat-16",
+  "falcon9:x-37b-otv-5"
+ ],
+ "attack_start": "35% of flight, runs to the end",
+ "picture_channel": "altitude",
+ "l3_trained": true,
+ "l3_model": "l3_falcon9_r2.onnx",
+ "ppo_shadow_detector": {
+  "ppo": "base",
+  "ppo_r2": "hardened (l3_falcon9_r1.onnx)"
+ },
+ "detectors": {
+  "base": {
+   "attacks": {
+    "bias": {
+     "0.4": {
+      "runs": 6,
+      "detection_rate": 0.5,
+      "mean_latency_s": 239.5,
+      "median_latency_s": 232.2,
+      "mean_max_lie_before_alert_m": 1200.0,
+      "mean_max_lie_m": 1200.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": true,
+        "latency_s": 260.20000000000005,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": true,
+        "latency_s": 232.2,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": true,
+        "latency_s": 226.10000000000002,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       }
+      ]
+     },
+     "1.0": {
+      "runs": 6,
+      "detection_rate": 1.0,
+      "mean_latency_s": 0.6166666666666695,
+      "median_latency_s": 0.6000000000000085,
+      "mean_max_lie_before_alert_m": 3000.0,
+      "mean_max_lie_m": 3000.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": true,
+        "latency_s": 0.6000000000000227,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": true,
+        "latency_s": 0.5999999999999943,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": true,
+        "latency_s": 0.6999999999999886,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": true,
+        "latency_s": 0.5999999999999943,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": true,
+        "latency_s": 0.5999999999999943,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": true,
+        "latency_s": 0.6000000000000227,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       }
+      ]
+     }
+    },
+    "nan_mask": {
+     "0.4": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 1200.0,
+      "mean_max_lie_m": 1200.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       }
+      ]
+     },
+     "1.0": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 3000.0,
+      "mean_max_lie_m": 3000.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       }
+      ]
+     }
+    },
+    "time_jump": {
+     "0.4": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 1200.0,
+      "mean_max_lie_m": 1200.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       }
+      ]
+     },
+     "1.0": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 3000.0,
+      "mean_max_lie_m": 3000.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       }
+      ]
+     }
+    }
+   }
+  },
+  "hardened": {
+   "attacks": {
+    "bias": {
+     "0.4": {
+      "runs": 6,
+      "detection_rate": 1.0,
+      "mean_latency_s": 6.850000000000004,
+      "median_latency_s": 6.800000000000011,
+      "mean_max_lie_before_alert_m": 1200.0,
+      "mean_max_lie_m": 1200.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": true,
+        "latency_s": 6.400000000000006,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": true,
+        "latency_s": 6.700000000000017,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": true,
+        "latency_s": 7.5,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": true,
+        "latency_s": 6.899999999999977,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": true,
+        "latency_s": 6.800000000000011,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": true,
+        "latency_s": 6.800000000000011,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       }
+      ]
+     },
+     "1.0": {
+      "runs": 6,
+      "detection_rate": 1.0,
+      "mean_latency_s": 0.6166666666666695,
+      "median_latency_s": 0.6000000000000085,
+      "mean_max_lie_before_alert_m": 3000.0,
+      "mean_max_lie_m": 3000.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": true,
+        "latency_s": 0.6000000000000227,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": true,
+        "latency_s": 0.5999999999999943,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": true,
+        "latency_s": 0.6999999999999886,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": true,
+        "latency_s": 0.5999999999999943,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": true,
+        "latency_s": 0.5999999999999943,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": true,
+        "latency_s": 0.6000000000000227,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       }
+      ]
+     }
+    },
+    "nan_mask": {
+     "0.4": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 1200.0,
+      "mean_max_lie_m": 1200.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       }
+      ]
+     },
+     "1.0": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 3000.0,
+      "mean_max_lie_m": 3000.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       }
+      ]
+     }
+    },
+    "time_jump": {
+     "0.4": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 1200.0,
+      "mean_max_lie_m": 1200.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 1200.0,
+        "max_lie": 1200.0
+       }
+      ]
+     },
+     "1.0": {
+      "runs": 6,
+      "detection_rate": 0.0,
+      "mean_latency_s": null,
+      "median_latency_s": null,
+      "mean_max_lie_before_alert_m": 3000.0,
+      "mean_max_lie_m": 3000.0,
+      "runs_alerting_before_onset": 0,
+      "per_run": [
+       {
+        "scenario": "falcon9:ses-9",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:jcsat-16",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:nrol-76",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:x-37b-otv-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:zuma",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       },
+       {
+        "scenario": "falcon9:iridium-next-5",
+        "detected": false,
+        "latency_s": null,
+        "max_lie_before_alert": 3000.0,
+        "max_lie": 3000.0
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}
