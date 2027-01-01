@@ -8,6 +8,11 @@ function isFrame(v: unknown): boolean {
   return isObject(v) && typeof v.t === "number" && isObject(v.channels);
 }
 
+/** A reported frame's time may be null: the server sends a forged NaN/inf timestamp as null. */
+function isReportedFrame(v: unknown): boolean {
+  return isObject(v) && (typeof v.t === "number" || v.t === null) && isObject(v.channels);
+}
+
 function isVerdict(v: unknown): boolean {
   return isObject(v) && typeof v.score === "number" && isObject(v.l0);
 }
@@ -32,7 +37,7 @@ export function parseServerMessage(raw: string): ServerMessage | null {
     case "status":
       return isObject(data.status) ? (data as unknown as ServerMessage) : null;
     case "tick":
-      if (!isFrame(data.truth) || !isFrame(data.reported) || !isVerdict(data.verdict)) return null;
+      if (!isFrame(data.truth) || !isReportedFrame(data.reported) || !isVerdict(data.verdict)) return null;
       return {
         ...(data as unknown as Extract<ServerMessage, { type: "tick" }>),
         // `attack` is required by the contract; tolerate its absence rather than dropping the tick.

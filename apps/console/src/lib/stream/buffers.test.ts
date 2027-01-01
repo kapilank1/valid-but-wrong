@@ -17,6 +17,14 @@ describe("TelemetryBuffers", () => {
     expect(b.attackActive.toArray()).toEqual([0, 1]);
   });
 
+  it("plots on the true clock, so a forged timestamp can't wreck the axis", () => {
+    const b = new TelemetryBuffers(10);
+    const poisoned = makeTick(0.2, { a: 2 }, { a: 2 });
+    poisoned.reported.t = 1e9;
+    for (const tick of [makeTick(0.1, { a: 1 }, { a: 1 }), poisoned, makeTick(0.3, { a: 3 }, { a: 3 })]) b.push(tick);
+    expect(b.t.toArray()).toEqual([0.1, 0.2, 0.3]);
+  });
+
   it("keeps late and missing channels aligned with NaN", () => {
     const b = new TelemetryBuffers(10);
     b.push(makeTick(1, { a: 1 }, { a: 1 }));

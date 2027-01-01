@@ -35,7 +35,8 @@ export class TelemetryBuffers {
 
   push(tick: TickMessage): void {
     const { truth, reported, verdict, attack } = tick;
-    this.t.push(reported.t);
+    // Plot on the true clock: the attacker controls reported.t, and one forged value would wreck the time axis.
+    this.t.push(truth.t);
     this.score.push(verdict.score);
     this.alert.push(verdict.alert ? 1 : 0);
     this.attackActive.push(attack.active ? 1 : 0);
@@ -71,7 +72,7 @@ export class TelemetryBuffers {
       const buf = new RingBuffer(this.capacity);
       const backfill = Math.min(this.t.length - 1, this.capacity - 1);
       for (let i = 0; i < backfill; i++) buf.push(Number.NaN);
-      buf.push(value);
+      buf.push(typeof value === "number" ? value : Number.NaN);
       target.set(name, buf);
     }
   }

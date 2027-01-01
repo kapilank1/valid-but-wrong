@@ -119,7 +119,8 @@ def _num(x: Any) -> float | None:
 
 def frame_rows(tick: TickRecord) -> list[tuple]:
     return [
-        (tick.run.time_at(frame.t), tick.run.run_id, frame.vehicle_id, frame.seq, kind, dumps(frame.channels))
+        # Placed by true mission time: the reported t is attacker-controlled and may not even be a valid time.
+        (tick.run.time_at(tick.truth.t), tick.run.run_id, frame.vehicle_id, frame.seq, kind, dumps(frame.channels))
         for kind, frame in (("truth", tick.truth), ("reported", tick.reported))
     ]
 
@@ -127,7 +128,7 @@ def frame_rows(tick: TickRecord) -> list[tuple]:
 def verdict_row(tick: TickRecord) -> tuple:
     v = tick.verdict
     return (
-        tick.run.time_at(tick.reported.t), tick.run.run_id, v.seq, float(tick.reported.t),
+        tick.run.time_at(tick.truth.t), tick.run.run_id, v.seq, float(tick.truth.t),
         _num(v.score), bool(v.alert), _num(v.l1_score), _num(v.l2_score), _num(v.l3_prob),
         v.detector, tick.attack, bool(tick.attack_active), bool(v.l0.ok), v.explanation or "",
         dumps([vars(x) if hasattr(x, "__dict__") else x for x in v.l1_violations]),

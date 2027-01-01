@@ -18,6 +18,7 @@ interface DetectorPanelProps {
 export function DetectorPanel({ buffers, verdict, detector, threshold, schema }: DetectorPanelProps) {
   const score = verdict?.score ?? 0;
   const alert = verdict?.alert ?? false;
+  const scored = verdict?.scored ?? true;
   return (
     <Panel
       title="Detector · L1 physics · L2 learned · L3"
@@ -29,7 +30,7 @@ export function DetectorPanel({ buffers, verdict, detector, threshold, schema }:
       bodyClassName="flex flex-col gap-3 overflow-hidden"
     >
       <div className="flex items-center gap-3">
-        <ScoreGauge score={score} threshold={threshold} alert={alert} />
+        <ScoreGauge score={score} threshold={threshold} alert={alert} scored={scored} />
         <div className="flex flex-1 flex-col gap-1.5">
           <LayerBar label="L1 physics" value={verdict?.l1_score ?? 0} />
           <LayerBar label="L2 learned" value={verdict?.l2_score ?? 0} />
@@ -45,7 +46,7 @@ export function DetectorPanel({ buffers, verdict, detector, threshold, schema }:
 
 // --------------------------------------------------------------------------- gauge
 
-function ScoreGauge({ score, threshold, alert }: { score: number; threshold: number; alert: boolean }) {
+function ScoreGauge({ score, threshold, alert, scored }: { score: number; threshold: number; alert: boolean; scored: boolean }) {
   const r = 46;
   const cx = 60;
   const cy = 58;
@@ -64,17 +65,17 @@ function ScoreGauge({ score, threshold, alert }: { score: number; threshold: num
   const tick = [cx + (r + 7) * Math.cos(Math.PI * (1 - threshold)), cy - (r + 7) * Math.sin(Math.PI * (1 - threshold))];
 
   return (
-    <svg viewBox="0 0 120 70" className="h-[78px] w-[134px] flex-none" role="img" aria-label={`Combined score ${score.toFixed(2)}, threshold ${threshold}`}>
+    <svg viewBox="0 0 120 70" className="h-[78px] w-[134px] flex-none" role="img" aria-label={scored ? `Combined score ${score.toFixed(2)}, threshold ${threshold}` : "Frame could not be scored"}>
       <path d={arc(0, 1)} fill="none" stroke="var(--color-line-strong)" strokeWidth="7" />
       {clamped > 0.002 ? (
         <path d={arc(0, clamped)} fill="none" stroke={over ? "var(--color-alert)" : "var(--color-text)"} strokeWidth="7" />
       ) : null}
       <line x1={tx0} y1={ty0} x2={tick[0]} y2={tick[1]} stroke="var(--color-muted)" strokeWidth="1.5" />
       <text x={cx} y={cy - 6} textAnchor="middle" className="num" fontSize="22" fill={over ? "var(--color-alert)" : "var(--color-text)"}>
-        {score.toFixed(2)}
+        {scored ? score.toFixed(2) : "—"}
       </text>
       <text x={cx} y={cy + 9} textAnchor="middle" className="num" fontSize="7.5" letterSpacing="1.2" fill="var(--color-muted)">
-        THRESH {threshold.toFixed(2)}
+        {scored ? `THRESH ${threshold.toFixed(2)}` : "NOT SCORED"}
       </text>
     </svg>
   );
@@ -115,13 +116,13 @@ function Violations({ verdict }: { verdict: Verdict | null }) {
     <div className="min-h-[64px]">
       <div className="label mb-1">L1 physics violations {list.length > 0 ? `· ${list.length}` : ""}</div>
       {list.length === 0 ? (
-        <div className="num text-[11px] text-faint">none: every frame is self-consistent</div>
+        <div className="num text-[11px] text-faint">{verdict?.scored === false ? "not checked: this frame can't be scored" : "none: every frame is self-consistent"}</div>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {list.slice(0, 3).map((v) => (
             <li key={v.rule} className="border-l-2 border-alert pl-2">
               <div className="num text-[10.5px] text-alert">
-                {v.rule} <span className="text-muted">{v.value.toFixed(1)} &gt; {v.threshold}</span>
+                {v.rule} <span className="text-muted">{v.value === null ? "overflow" : v.value.toFixed(1)} &gt; {v.threshold}</span>
               </div>
               <div className="text-[11.5px] leading-snug text-text">{v.message}</div>
             </li>

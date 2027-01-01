@@ -79,7 +79,7 @@ export interface L0Result {
 export interface Violation {
   rule: string;
   channels: string[];
-  value: number;
+  value: number | null; // null when the residual overflowed (inf on the Python side)
   threshold: number;
   message: string;
 }
@@ -98,6 +98,7 @@ export interface Verdict {
   alert: boolean;
   explanation: string;
   detector: string; // "base" | "hardened"
+  scored?: boolean; // false: the detector couldn't judge this frame, so score 0 says nothing (absent on old servers)
 }
 
 // --------------------------------------------------------------------------- catalog & status
